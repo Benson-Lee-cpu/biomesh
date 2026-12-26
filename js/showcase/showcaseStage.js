@@ -24,10 +24,6 @@ import {
 } from '../data/assetsManifest.js';
 import {
   getBiomimeticTextureSet,
-  getDeskPBRMaps,
-  getLimewashWallPBRMaps,
-  getLinenShadeMaps,
-  getSpeckledCeramicMaps,
   getStonewareTrayMaps,
   getContactShadowTexture,
   getCornerAOTexture,
@@ -47,6 +43,7 @@ import { RenderProfiler } from './rendering/RenderProfiler.js';
 import { EnvironmentManager } from './lighting/EnvironmentManager.js';
 import { ShadowController } from './lighting/ShadowController.js';
 import { DaylightController } from './lighting/DaylightController.js';
+import { MaterialManager } from './materials/MaterialManager.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -142,6 +139,7 @@ export class ShowcaseStage {
       onChange: (mode, preset) => {
         this.state.qualityMode = mode;
         this.shadowController?.applyPreset(preset);
+        this.materialManager?.applyQualityPreset(preset);
         this.setTimeOfDay(this.state.timeHours);
         this.resize();
       },
@@ -198,6 +196,14 @@ export class ShowcaseStage {
 
     // Any user camera control immediately exits Attract Mode
     this.controls.addEventListener('start', () => this.noteUserInteraction());
+
+    this.materialManager = new MaterialManager({
+      isMobile: this.isMobile,
+      maxAnisotropy: Math.min(
+        this.qualityController.getPreset().anisotropy ?? 4,
+        this.renderer.capabilities.getMaxAnisotropy?.() || 4
+      ),
+    });
 
     this.envManager = new EnvironmentManager({
       renderer: this.renderer,
@@ -290,57 +296,14 @@ export class ShowcaseStage {
       (gltf) => {
         if (this.disposed) return;
         this.nordicRoomGroup = gltf.scene;
-        const linenMaps = getLinenShadeMaps();
-        const ceramicMaps = getSpeckledCeramicMaps();
-
-        this.nordicRoomGroup.traverse((c) => {
-          if (!c.isMesh) return;
-          c.castShadow = !/NordicBackWall|NordicLeftWall|NordicFloor|WindowSkyPane|WinReveal/i.test(c.name);
-          c.receiveShadow = !/WindowSkyPane/i.test(c.name);
-          if (c.material && c.material.name) {
-            const mName = c.material.name;
-            // Sheer backlit linen curtain (fast single-pass transparency — avoids extra full-scene transmission render!)
-            if (mName === 'NordicLinenCurtain') {
-              c.material = new THREE.MeshStandardMaterial({
-                name: mName,
-                color: new THREE.Color('#F0ECE4'),
-                roughness: 0.90,
-                metalness: 0.0,
-                emissive: new THREE.Color('#F4EDE0'),
-                emissiveIntensity: 0.12,
-                transparent: true,
-                opacity: 0.86,
-                side: THREE.DoubleSide,
-              });
-            } else if (mName === 'NordicLampShade') {
-              c.material.map = linenMaps.map;
-              c.material.emissiveMap = linenMaps.emissiveMap;
-              c.material.bumpMap = linenMaps.bumpMap;
-              c.material.bumpScale = 0.8;
-              c.material.roughness = 0.84;
-              c.material.side = THREE.DoubleSide;
-              c.material.needsUpdate = true;
-            } else if (mName === 'CeramicSpeckledVase') {
-              c.material.map = ceramicMaps.map;
-              c.material.roughnessMap = ceramicMaps.roughnessMap;
-              c.material.roughness = 0.72;
-              c.material.needsUpdate = true;
-            } else if (mName === 'NordicWindowSky') {
-              c.material.map = this._skyCanvas.texture;
-              c.material.emissiveMap = this._skyCanvas.texture;
-              c.material.emissive.set('#FFFFFF');
-              c.material.emissiveIntensity = 1.0;
-              c.material.roughness = 1.0;
-              c.material.needsUpdate = true;
-            }
-            this.nordicMats[mName] = c.material;
-          }
+        this.nordicMats = this.materialManager.enhanceNordicRoom(this.nordicRoomGroup, {
+          skyTexture: this._skyCanvas.texture,
         });
         this.deskMesh.visible = false;
         this.wallMesh.visible = false;
         this.envGroup.add(this.nordicRoomGroup);
         this.setSceneEnvironment(this.state.sceneId, false);
-        this.setTimeOfDay(this.state.timeHours);
+        this.setTimeOfDay(this.state.timeHours, true);
       },
       undefined,
       (err) => console.warn('[ShowcaseStage] Nordic room GLB fallback active:', err)
@@ -367,7 +330,7 @@ export class ShowcaseStage {
         map: trayMaps.map,
         roughnessMap: trayMaps.roughnessMap,
         roughness: 0.62,
-        metalness: 0.08,
+        metalness: 0.0,
       })
     );
     dish.castShadow = true;
@@ -976,67 +939,19 @@ export class ShowcaseStage {
     const cfg = SCENES_MANIFEST.find((s) => s.id === sceneId) || SCENES_MANIFEST[0];
     this.state.sceneId = cfg.id;
 
-    const deskMaps = getDeskPBRMaps(cfg, this.isMobile);
-    const wallMaps = getLimewashWallPBRMaps(cfg);
-
-    this.deskMat.color.set('#FFFFFF');
-    this.deskMat.map = deskMaps.map;
-    this.deskMat.roughnessMap = deskMaps.roughnessMap;
-    this.deskMat.bumpMap = deskMaps.bumpMap;
-    this.deskMat.bumpScale = 0.85;
-    this.deskMat.roughness = 1.0; // Driven by roughnessMap (0.38–0.68 for oak/walnut)
-    this.deskMat.needsUpdate = true;
-
-    this.wallMat.color.set('#FFFFFF');
-    this.wallMat.map = wallMaps.map;
-    this.wallMat.roughnessMap = wallMaps.roughnessMap;
-    this.wallMat.bumpMap = wallMaps.bumpMap;
-    this.wallMat.bumpScale = 0.65;
-    this.wallMat.roughness = 1.0;
-    this.wallMat.needsUpdate = true;
+    this.materialManager?.applyScenePreset(cfg, {
+      fallbackDeskMat: this.deskMat,
+      fallbackWallMat: this.wallMat,
+    });
 
     this.scene.background.set(cfg.bgHex);
     if (this.scene.fog) this.scene.fog.color.set(cfg.bgHex);
     this.hemiLight.color.set(cfg.ambientTint);
 
-    // Sync Blender Kinfolk Scandinavian Interior Room PBR materials dynamically per scene preset!
-    if (this.nordicMats && Object.keys(this.nordicMats).length > 0) {
-      const mDesk = this.nordicMats.NordicDeskTop;
-      if (mDesk) {
-        mDesk.color.set('#FFFFFF');
-        mDesk.map = deskMaps.map;
-        mDesk.roughnessMap = deskMaps.roughnessMap;
-        mDesk.bumpMap = deskMaps.bumpMap;
-        mDesk.bumpScale = 0.9;
-        mDesk.roughness = 1.0;
-        mDesk.needsUpdate = true;
-      }
-      const mWall = this.nordicMats.NordicPlasterWall;
-      if (mWall) {
-        mWall.color.set('#FFFFFF');
-        mWall.map = wallMaps.map;
-        mWall.roughnessMap = wallMaps.roughnessMap;
-        mWall.bumpMap = wallMaps.bumpMap;
-        mWall.bumpScale = cfg.id === 'concrete' ? 1.15 : 0.72;
-        mWall.roughness = 1.0;
-        mWall.needsUpdate = true;
-      }
-      const mOak = this.nordicMats.NordicOakWood;
-      if (mOak) {
-        const oakPalette = { oak: '#BA966E', concrete: '#8E8880', walnut: '#543A28', museum: '#282B2A' };
-        mOak.color.set(oakPalette[cfg.id] || '#BA966E');
-        mOak.roughness = cfg.id === 'walnut' ? 0.50 : 0.58;
-      }
-      const mCurtain = this.nordicMats.NordicLinenCurtain;
-      if (mCurtain) {
-        mCurtain.color.set(cfg.id === 'museum' ? '#2B2E2D' : cfg.id === 'walnut' ? '#D6CFC4' : '#F2EEE6');
-      }
-    }
-
     if (syncDefaultTime) {
-      this.setTimeOfDay(cfg.defaultTime);
+      this.setTimeOfDay(cfg.defaultTime, true);
     } else {
-      this.setTimeOfDay(this.state.timeHours);
+      this.setTimeOfDay(this.state.timeHours, true);
     }
   }
 
@@ -1488,6 +1403,7 @@ export class ShowcaseStage {
     this.profiler?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
+    this.materialManager?.dispose();
     this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);
     disposeObject3D(this.plantGroup);
