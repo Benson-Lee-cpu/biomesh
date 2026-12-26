@@ -40,6 +40,7 @@ import {
 } from './showcaseModelLoader.js';
 import { QualityController } from './rendering/QualityController.js';
 import { RenderProfiler } from './rendering/RenderProfiler.js';
+import { PostProcessingManager } from './rendering/PostProcessingManager.js';
 import { EnvironmentManager } from './lighting/EnvironmentManager.js';
 import { ShadowController } from './lighting/ShadowController.js';
 import { DaylightController } from './lighting/DaylightController.js';
@@ -142,6 +143,7 @@ export class ShowcaseStage {
         this.shadowController?.applyPreset(preset);
         this.materialManager?.applyQualityPreset(preset);
         this.interiorEnhancer?.applyQualityPreset(preset);
+        this.postProcessing?.applyQualityPreset(preset);
         this.setTimeOfDay(this.state.timeHours);
         this.resize();
       },
@@ -180,9 +182,9 @@ export class ShowcaseStage {
     this.scene.background = new THREE.Color('#232522');
     this.scene.fog = new THREE.FogExp2('#232522', 0.00038);
 
-    // 36° FOV (~50mm interior photography lens), pulled back slightly so crown, tray & lamp breathe cleanly
+    // 36° FOV (~50mm interior photography lens), balanced framing so Bio Mesh, mug, lamp, vase & brass mister breathe cleanly
     this.camera = new THREE.PerspectiveCamera(36, 16 / 10, 4, 4200);
-    this.camera.position.set(215, 258, 695);
+    this.camera.position.set(195, 252, 715);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -243,6 +245,13 @@ export class ShowcaseStage {
     });
     this._buildWaterSimulation();
     this._buildConvectionSimulation();
+
+    this.postProcessing = new PostProcessingManager({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      initialPreset: this.qualityController.getPreset(),
+    });
 
     // ResizeObserver keeps viewport razor-sharp at any desktop/mobile split
     this._onWindowResize = () => this.resize();
@@ -312,6 +321,19 @@ export class ShowcaseStage {
         this.envGroup.add(this.nordicRoomGroup);
         this.setSceneEnvironment(this.state.sceneId, false);
         this.setTimeOfDay(this.state.timeHours, true);
+
+        // Load Blender-modeled Scandinavian desktop props (`nordic_props.glb`, 72 KB)
+        _plantGltfLoader.load(
+          resolvePublicUrl('models/environments/nordic_props.glb'),
+          (propsGltf) => {
+            if (this.disposed) return;
+            this.nordicPropsGroup = propsGltf.scene;
+            this.materialManager.enhanceNordicProps(this.nordicPropsGroup);
+            this.envGroup.add(this.nordicPropsGroup);
+          },
+          undefined,
+          (err) => console.warn('[ShowcaseStage] Nordic props GLB skipped:', err)
+        );
       },
       undefined,
       (err) => console.warn('[ShowcaseStage] Nordic room GLB fallback active:', err)
@@ -398,10 +420,18 @@ export class ShowcaseStage {
     // Contact AO under Brushed Brass Plant Mister (+268, -92)
     addContactDisc(268, -92, 48, 0.68, 0.56);
     // Contact AO under Cork Coaster (+215, +118) & Design Book (+340, +105)
-    addContactDisc(215, 118, 56, 0.50, 0.52);
+    addContactDisc(215, 118, 56, 0.56, 0.52);
     const bookAO = addContactDisc(340, 105, 102, 0.42, 0.48);
     bookAO.scale.set(0.95, 1.24, 1);
     bookAO.rotation.y = 0.14;
+
+    // Contact AO under new Blender Scandinavian desktop props (amber carafe, sketchbook, shears, river pebbles)
+    addContactDisc(-238, -172, 54, 0.52, 0.50);
+    const sketchAO = addContactDisc(-248, 165, 106, 0.36, 0.48);
+    sketchAO.scale.set(0.86, 1.15, 1);
+    sketchAO.rotation.y = -0.26;
+    addContactDisc(-128, 142, 46, 0.32, 0.48);
+    addContactDisc(-130, -64, 42, 0.42, 0.48);
 
     // Subtle architectural Corner AO strips (back wall–desk seam & left–back wall vertical corner)
     const wallSeam = new THREE.Mesh(
@@ -632,6 +662,7 @@ export class ShowcaseStage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.postProcessing?.resize(w, h, this.renderer.getPixelRatio());
   }
 
   setQualityMode(mode) {
@@ -1187,7 +1218,11 @@ export class ShowcaseStage {
    */
   captureSnapshotDataURL() {
     if (!this.renderer) return '';
-    this.renderer.render(this.scene, this.camera);
+    if (this.postProcessing) {
+      this.postProcessing.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     return this.canvas.toDataURL('image/png');
   }
 
@@ -1388,7 +1423,11 @@ export class ShowcaseStage {
 
       this.controls.update();
       this._clampCameraToRoom();
-      this.renderer.render(this.scene, this.camera);
+      if (this.postProcessing) {
+        this.postProcessing.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
       this.profiler?.recordFrame(performance.now());
       this._emitHotspots();
     };
@@ -1409,6 +1448,7 @@ export class ShowcaseStage {
     this.controls?.dispose();
     this.qualityController?.dispose();
     this.profiler?.dispose();
+    this.postProcessing?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
     this.interiorEnhancer?.dispose();

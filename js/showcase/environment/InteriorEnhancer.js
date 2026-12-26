@@ -79,6 +79,8 @@ export class InteriorEnhancer {
     mergedMesh.name = mergedName;
     mergedMesh.castShadow = castShadow;
     mergedMesh.receiveShadow = receiveShadow;
+    // Prevent premature frustum culling of wide static merged groups at extreme pan angles
+    mergedMesh.frustumCulled = false;
     root.add(mergedMesh);
 
     // Remove and dispose original per-part geometries (keep shared material intact!)

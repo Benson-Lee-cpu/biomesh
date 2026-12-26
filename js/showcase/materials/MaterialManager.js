@@ -315,6 +315,84 @@ export class MaterialManager {
   }
 
   /**
+   * Enhance Blender-modeled Scandinavian lifestyle props (`nordic_props.glb`):
+   * shares upgraded room PBR materials where names match and upgrades SmokedAmberGlass
+   * into physical translucent glass with warm reflections.
+   */
+  enhanceNordicProps(propsGroup) {
+    if (!propsGroup) return;
+    const brushedMaps = this._getBrushedMetalMaps();
+    const weaveMaps = this._getLinenWeaveMaps();
+    const ceramicMaps = getSpeckledCeramicMaps();
+
+    propsGroup.traverse((c) => {
+      if (!c.isMesh) return;
+      const mName = c.material?.name || '';
+      const isGlass = mName === 'SmokedAmberGlass';
+      c.castShadow = !isGlass;
+      c.receiveShadow = true;
+
+      // Reuse already-upgraded room materials when names match (zero duplicate material instances!)
+      if (mName && this._managedMats[mName]) {
+        c.material = this._managedMats[mName];
+        return;
+      }
+
+      if (isGlass) {
+        const old = c.material;
+        c.material = new THREE.MeshPhysicalMaterial({
+          name: mName,
+          color: new THREE.Color('#B88450'),
+          roughness: 0.06,
+          metalness: 0.0,
+          ior: 1.52,
+          reflectivity: 0.9,
+          envMapIntensity: 1.4,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        c.renderOrder = 4;
+        old?.dispose();
+      } else if (mName === 'EspressoLiquid') {
+        c.material.roughness = 0.08;
+        c.material.metalness = 0.0;
+        c.material.needsUpdate = true;
+      } else if (mName === 'CeramicSpeckledVase') {
+        const old = c.material;
+        c.material = new THREE.MeshPhysicalMaterial({
+          name: mName,
+          color: new THREE.Color('#F4F0E8'),
+          map: ceramicMaps.map,
+          roughnessMap: ceramicMaps.roughnessMap,
+          roughness: 0.40,
+          metalness: 0.0,
+          clearcoat: 0.30,
+          clearcoatRoughness: 0.34,
+        });
+        old?.dispose();
+      } else if (mName === 'BrushedBrass') {
+        c.material.metalness = 0.92;
+        c.material.roughness = 1.0;
+        c.material.roughnessMap = brushedMaps.roughnessMap;
+        c.material.bumpMap = brushedMaps.bumpMap;
+        c.material.bumpScale = 0.2;
+        c.material.needsUpdate = true;
+      } else if (mName === 'BookLinenSand' || mName === 'WarmCottonPaper') {
+        c.material.metalness = 0.0;
+        c.material.roughness = 1.0;
+        c.material.roughnessMap = weaveMaps.roughnessMap;
+        c.material.bumpMap = weaveMaps.bumpMap;
+        c.material.bumpScale = mName === 'WarmCottonPaper' ? 0.14 : 0.30;
+        c.material.needsUpdate = true;
+      } else if (c.material) {
+        if ((c.material.metalness || 0) < 0.5) c.material.metalness = 0.0;
+      }
+    });
+  }
+
+  /**
    * Apply scene-specific desk, wall, oak slat, and curtain PBR settings cleanly.
    */
   applyScenePreset(sceneCfg, { fallbackDeskMat, fallbackWallMat } = {}) {
