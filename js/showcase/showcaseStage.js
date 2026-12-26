@@ -44,6 +44,7 @@ import { EnvironmentManager } from './lighting/EnvironmentManager.js';
 import { ShadowController } from './lighting/ShadowController.js';
 import { DaylightController } from './lighting/DaylightController.js';
 import { MaterialManager } from './materials/MaterialManager.js';
+import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -140,6 +141,7 @@ export class ShowcaseStage {
         this.state.qualityMode = mode;
         this.shadowController?.applyPreset(preset);
         this.materialManager?.applyQualityPreset(preset);
+        this.interiorEnhancer?.applyQualityPreset(preset);
         this.setTimeOfDay(this.state.timeHours);
         this.resize();
       },
@@ -204,6 +206,7 @@ export class ShowcaseStage {
         this.renderer.capabilities.getMaxAnisotropy?.() || 4
       ),
     });
+    this.interiorEnhancer = new InteriorEnhancer();
 
     this.envManager = new EnvironmentManager({
       renderer: this.renderer,
@@ -299,6 +302,11 @@ export class ShowcaseStage {
         this.nordicMats = this.materialManager.enhanceNordicRoom(this.nordicRoomGroup, {
           skyTexture: this._skyCanvas.texture,
         });
+        this.interiorEnhancer.enhance(
+          this.nordicRoomGroup,
+          this.nordicMats,
+          this.qualityController.getPreset()
+        );
         this.deskMesh.visible = false;
         this.wallMesh.visible = false;
         this.envGroup.add(this.nordicRoomGroup);
@@ -1403,6 +1411,7 @@ export class ShowcaseStage {
     this.profiler?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
+    this.interiorEnhancer?.dispose();
     this.materialManager?.dispose();
     this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);
