@@ -164,6 +164,8 @@ export class ShowcaseStage {
     this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Manual per-frame info reset so RenderProfiler captures true total Draw Calls & Triangles across EffectComposer passes
+    this.renderer.info.autoReset = false;
 
     // WebGL context lost / restored graceful recovery (stored refs for clean dispose!)
     this._onContextLost = (e) => {
@@ -1423,12 +1425,20 @@ export class ShowcaseStage {
 
       this.controls.update();
       this._clampCameraToRoom();
+      this.renderer.info.reset();
       if (this.postProcessing) {
         this.postProcessing.render();
       } else {
         this.renderer.render(this.scene, this.camera);
       }
-      this.profiler?.recordFrame(performance.now());
+      const nowMs = performance.now();
+      this.profiler?.recordFrame(nowMs);
+      if (this.profiler && this.qualityController) {
+        const snap = this.profiler.getSnapshot();
+        if (snap.samples >= 30 && this.qualityController.updateDynamicResolution(snap.avgFrameMs, nowMs)) {
+          this.resize();
+        }
+      }
       this._emitHotspots();
     };
 

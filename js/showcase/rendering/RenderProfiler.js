@@ -67,7 +67,7 @@ export class RenderProfiler {
   }
 
   recordFrame(nowMs = performance.now()) {
-    if (!this.enabled || !this.renderer) return;
+    if (!this.renderer) return;
 
     if (this._lastFrameTs > 0) {
       const dtMs = Math.max(0.1, Math.min(250, nowMs - this._lastFrameTs));
@@ -77,7 +77,7 @@ export class RenderProfiler {
     }
     this._lastFrameTs = nowMs;
 
-    // Throttle DOM & percentile summary to ~4Hz to keep profiler overhead negligible
+    // Throttle summary & DOM update to ~4Hz; skip DOM entirely when HUD is disabled
     if (nowMs - this._lastDomSyncTs < 250 || this._frameCount < 4) return;
     this._lastDomSyncTs = nowMs;
 
@@ -87,6 +87,12 @@ export class RenderProfiler {
     for (let i = 0; i < n; i++) sum += sorted[i];
     const avgMs = sum / n;
     const p95Ms = sorted[Math.min(n - 1, Math.floor(n * 0.95))];
+
+    if (!this.enabled) {
+      this._snapshot.samples = n;
+      this._snapshot.avgFrameMs = Number(avgMs.toFixed(2));
+      return;
+    }
 
     const info = this.renderer.info;
     const canvas = this.renderer.domElement;
