@@ -1298,16 +1298,20 @@ export function initShowcaseApp(studioBridge) {
         soundEngine.playUiTick(490);
         const h = Number(timePreset.dataset.timePreset);
         appState.timeHours = h;
-        stage.setTimeOfDay(h);
+        stage.setTimeOfDay(h, true);
         const ts = document.getElementById('bm-time-slider');
         const td = document.getElementById('bm-time-display');
         if (ts) ts.value = String(h);
         if (td) td.textContent = formatTimeClock(h);
-        if (h >= 21 || h <= 5) {
-          const pChk = document.getElementById('bm-phosphor-chk');
-          if (pChk && !pChk.checked) {
+        const pChk = document.getElementById('bm-phosphor-chk');
+        if (pChk) {
+          const wantNightGlow = h >= 21 || h <= 5;
+          if (wantNightGlow && !pChk.checked) {
             pChk.checked = true;
             stage.setPhosphorGlow(true);
+          } else if (!wantNightGlow && pChk.checked && appState.sceneId !== 'museum') {
+            pChk.checked = false;
+            stage.setPhosphorGlow(false);
           }
         }
         syncUrlSilently();

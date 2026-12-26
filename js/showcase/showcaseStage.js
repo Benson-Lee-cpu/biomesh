@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+  ENVIRONMENT_OVERRIDES,
   MODELS_MANIFEST,
   SCENES_MANIFEST,
 } from '../data/assetsManifest.js';
@@ -43,6 +44,9 @@ import {
 } from './showcaseModelLoader.js';
 import { QualityController } from './rendering/QualityController.js';
 import { RenderProfiler } from './rendering/RenderProfiler.js';
+import { EnvironmentManager } from './lighting/EnvironmentManager.js';
+import { ShadowController } from './lighting/ShadowController.js';
+import { DaylightController } from './lighting/DaylightController.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -135,8 +139,10 @@ export class ShowcaseStage {
       renderer: this.renderer,
       isMobile: this.isMobile,
       initialMode: this.state.qualityMode,
-      onChange: (mode) => {
+      onChange: (mode, preset) => {
         this.state.qualityMode = mode;
+        this.shadowController?.applyPreset(preset);
+        this.setTimeOfDay(this.state.timeHours);
         this.resize();
       },
     });
@@ -193,10 +199,39 @@ export class ShowcaseStage {
     // Any user camera control immediately exits Attract Mode
     this.controls.addEventListener('start', () => this.noteUserInteraction());
 
-    this._buildProceduralIBL();
+    this.envManager = new EnvironmentManager({
+      renderer: this.renderer,
+      scene: this.scene,
+      hdriUrl: ENVIRONMENT_OVERRIDES.hdriUrl,
+    });
     this._buildEnvironment();
     this._buildLighting();
+    this.shadowController = new ShadowController({
+      renderer: this.renderer,
+      sunLight: this.sunLight,
+    });
     this.qualityController.attachLights({ sunLight: this.sunLight });
+    this.shadowController.applyPreset(this.qualityController.getPreset());
+    this.daylightController = new DaylightController({
+      renderer: this.renderer,
+      scene: this.scene,
+      environmentManager: this.envManager,
+      shadowController: this.shadowController,
+      lights: {
+        sunLight: this.sunLight,
+        hemiLight: this.hemiLight,
+        bounceLight: this.bounceLight,
+        rimLight: this.rimLight,
+        lampUpSpot: this.lampUpSpot,
+        lampDownSpot: this.lampDownSpot,
+        nordicLampLight: this.nordicLampLight,
+        lampHaloSprite: this.lampHaloSprite,
+        growSpotLight: this.growSpotLight,
+        growHaloSprite: this.growHaloSprite,
+      },
+      skyCanvas: this._skyCanvas,
+      prefersReducedMotion: this.prefersReducedMotion,
+    });
     this._buildWaterSimulation();
     this._buildConvectionSimulation();
 
@@ -216,48 +251,6 @@ export class ShowcaseStage {
     this.setModel(this.state.modelId);
 
     this._startLoop();
-  }
-
-  /**
-   * Procedural Interior IBL via PMREMGenerator (warm lamp side + cool sky window + oak floor bounce)
-   * Gives wood, glazed stoneware, brushed brass, and PA6-CF carbon crisp architectural reflections.
-   */
-  _buildProceduralIBL() {
-    try {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      pmrem.compileEquirectangularShader();
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color('#1B1E22');
-
-      const addPanel = (w, h, color, pos, lookAt = [0, 0, 0]) => {
-        const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(w, h),
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide })
-        );
-        m.position.set(...pos);
-        m.lookAt(...lookAt);
-        envScene.add(m);
-      };
-
-      // Cool Nordic daylight window panel (left-rear)
-      addPanel(14, 16, '#A8C8EE', [-12, 5, -10]);
-      // Warm tungsten practical table lamp glow (left-front)
-      addPanel(9, 10, '#FFBA70', [-11, 3, 5]);
-      // Soft off-white limewash ceiling bounce
-      addPanel(24, 24, '#EAE5DC', [0, 14, 0]);
-      // Warm oak tabletop bounce underneath
-      addPanel(24, 24, '#6E553C', [0, -10, 0]);
-      // Subtle warm-neutral right wall fill
-      addPanel(16, 14, '#565048', [14, 4, 2]);
-
-      const rt = pmrem.fromScene(envScene, 0.04);
-      this.scene.environment = rt.texture;
-      this.scene.environmentIntensity = 0.65;
-      this._iblRenderTarget = rt;
-      pmrem.dispose();
-    } catch (err) {
-      console.warn('[ShowcaseStage] Procedural IBL skipped:', err);
-    }
   }
 
   _buildEnvironment() {
@@ -467,23 +460,17 @@ export class ShowcaseStage {
     this.hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x2c2824, 0.56);
     this.scene.add(this.hemiLight);
 
-    // Main Circadian Directional Key / Window Sky Light (tight shadow frustum for razor-sharp soft pore shadows)
-    this.sunLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
-    this.sunLight.position.set(240, 380, 180);
-    this.sunLight.castShadow = true;
-    const shadowRes = this.isMobile ? 1024 : 2048;
-    this.sunLight.shadow.mapSize.set(shadowRes, shadowRes);
-    this.sunLight.shadow.camera.near = 60;
-    this.sunLight.shadow.camera.far = 1180;
-    const d = 265;
-    this.sunLight.shadow.camera.left = -d;
-    this.sunLight.shadow.camera.right = d;
-    this.sunLight.shadow.camera.top = d;
-    this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.00042;
-    this.sunLight.shadow.normalBias = 0.28;
-    this.sunLight.shadow.radius = 2.6;
+    // Main Circadian Directional Key / Window Sky Light (position & shadow managed by DaylightController & ShadowController)
+    this.sunLight = new THREE.DirectionalLight(0xfff4e0, 2.4);
+    this.sunLight.position.set(-340, 340, -180);
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
+
+    // Subtle interior ceiling/opposite-wall bounce fill (prevents crushed darks on front of fern & PA6-CF)
+    this.bounceLight = new THREE.DirectionalLight(0xfff7eb, 0.52);
+    this.bounceLight.position.set(180, 250, 380);
+    this.bounceLight.castShadow = false;
+    this.scene.add(this.bounceLight);
 
     // Cool/Neutral architectural rim counter-light to sculpt dark PA6-CF & bark contours
     this.rimLight = new THREE.DirectionalLight(0x9ec5e8, 0.38);
@@ -1075,160 +1062,18 @@ export class ShowcaseStage {
    * 24-Hour Circadian Dual-Color-Temperature Shadow Play
    * (06:30 Dawn -> 12:30 Crisp Daylight -> 17:30 Golden Sunset -> 19:18 Blue Hour -> 22:30 Quiet Night)
    */
-  setTimeOfDay(hours) {
+  setTimeOfDay(hours, forceSky = false) {
     const h = ((Number(hours) % 24) + 24) % 24;
     this.state.timeHours = h;
 
-    // Update dynamic exterior window sky + blurred tree silhouette backdrop
-    this._skyCanvas?.update(h, this.state.sceneId);
-
-    const isMuseum = this.state.sceneId === 'museum';
-    const isBlueHour = !isMuseum && h >= 18.2 && h <= 20.6;
-    const isDay = h >= 5.2 && h <= 18.4;
-
-    // Solar / Window Key vector: streams naturally from the left-rear Nordic window during twilight/morning
-    if (isBlueHour) {
-      // Cool 7000K twilight sky light streaming diagonally from left-rear window onto cactus & desk!
-      this.sunLight.position.set(-340, 250, -180);
-    } else {
-      const dayFrac = Math.max(0, Math.min(1, (h - 5.2) / (19.3 - 5.2)));
-      const azimuth = (dayFrac - 0.5) * Math.PI * 1.15;
-      const elevation = isDay ? 0.20 + Math.sin(dayFrac * Math.PI) * 0.98 : 0.54;
-      const dist = 480;
-      const sx = Math.sin(azimuth) * Math.cos(elevation) * dist;
-      const sy = Math.max(70, Math.sin(elevation) * dist);
-      const sz = Math.cos(azimuth) * Math.cos(elevation) * dist * 0.85 + 90;
-      this.sunLight.position.set(sx, sy, sz);
-    }
-
-    const sunColor = new THREE.Color();
-    let sunIntensity = 2.25;
-    let hemiIntensity = 0.56;
-    let envIntensity = 0.68;
-    let exposure = 1.08;
-    let lampFactor = 0.0; // 0 = off (daylight), 1 = full warm 2750K practical glow
-
-    if (isMuseum) {
-      // Crisp gallery spotlight with lifted ambient bounce so dark plinth never crushes to pure black
-      sunColor.set('#E6EEF8');
-      sunIntensity = 2.15;
-      hemiIntensity = 0.48;
-      envIntensity = 0.62;
-      exposure = 1.24;
-      lampFactor = 0.72;
-    } else if (h >= 5.2 && h < 8.4) {
-      // Soft rose-gold morning light
-      const t = (h - 5.2) / 3.2;
-      sunColor.lerpColors(new THREE.Color('#FFAD72'), new THREE.Color('#FFF4DF'), t);
-      sunIntensity = 1.45 + t * 0.9;
-      hemiIntensity = 0.44 + t * 0.18;
-      envIntensity = 0.56 + t * 0.18;
-      exposure = 1.06;
-      lampFactor = Math.max(0, 1 - t * 1.4);
-    } else if (h >= 8.4 && h <= 15.6) {
-      // Crisp bright Scandinavian daylight
-      sunColor.set('#FFFBF4');
-      sunIntensity = 2.45;
-      hemiIntensity = 0.66;
-      envIntensity = 0.78;
-      exposure = 1.05;
-      lampFactor = 0.05;
-    } else if (h > 15.6 && h < 18.2) {
-      // Golden hour sunset grazing light + lamp gently warming up
-      const t = (h - 15.6) / 2.6;
-      sunColor.lerpColors(new THREE.Color('#FFE8C4'), new THREE.Color('#FF944D'), t);
-      sunIntensity = 2.35 * (1 - t * 0.28);
-      hemiIntensity = 0.58 * (1 - t * 0.25);
-      envIntensity = 0.68 - t * 0.16;
-      exposure = 1.12;
-      lampFactor = 0.18 + t * 0.62;
-    } else if (isBlueHour) {
-      // Hero Dual-Color-Temperature Blue Hour (18:12–20:36, incl. 19:18!):
-      // Cool 7000K twilight window key vs. 2750K warm tungsten practical table lamp!
-      sunColor.set('#7AA8E8');
-      sunIntensity = 1.25;
-      hemiIntensity = 0.34;
-      envIntensity = 0.46;
-      exposure = 1.18;
-      lampFactor = 1.0;
-    } else {
-      // Deep quiet Nordic night (20:36–05:12): cool moonlight + cozy glowing table lamp
-      sunColor.set('#5C7BB0');
-      sunIntensity = 0.65;
-      hemiIntensity = 0.24;
-      envIntensity = 0.32;
-      exposure = 1.20;
-      lampFactor = 1.05;
-    }
-
-    // Apply daily light environment profile (`bright` / `ambient` / `growlight`) to real 3D lighting!
-    const lightProfile = this.state.lightId || 'bright';
-    let growIntensity = 0;
-    let growHaloOpacity = 0;
-    if (lightProfile === 'bright') {
-      sunIntensity *= 1.18;
-      hemiIntensity *= 1.06;
-      envIntensity *= 1.05;
-      exposure += 0.04;
-      if (this.rimLight) {
-        this.rimLight.color.set('#A8CEEE');
-        this.rimLight.intensity = 0.42;
-      }
-    } else if (lightProfile === 'ambient') {
-      // Soft diffused indoor ambient light: lower direct sun contrast, lifted hemisphere fill
-      sunIntensity *= 0.56;
-      hemiIntensity *= 1.28;
-      envIntensity *= 0.90;
-      exposure -= 0.05;
-      if (this.rimLight) {
-        this.rimLight.color.set('#B4C2CC');
-        this.rimLight.intensity = 0.30;
-      }
-    } else if (lightProfile === 'growlight') {
-      // Focused overhead full-spectrum botanical grow-light cone + warm-magenta rim accent
-      sunIntensity *= 0.54;
-      hemiIntensity *= 0.78;
-      envIntensity *= 0.85;
-      exposure += 0.06;
-      growIntensity = isMuseum ? 980 : 860;
-      growHaloOpacity = this.prefersReducedMotion ? 0.16 : 0.30;
-      if (this.rimLight) {
-        this.rimLight.color.set('#E2B6EA');
-        this.rimLight.intensity = 0.55;
-      }
-    }
-
-    this.sunLight.color.copy(sunColor);
-    this.sunLight.intensity = sunIntensity;
-    this.hemiLight.intensity = hemiIntensity;
-    if (this.growSpotLight) this.growSpotLight.intensity = growIntensity;
-    if (this.growHaloSprite) this.growHaloSprite.material.opacity = growHaloOpacity;
-    if (isBlueHour || (!isDay && !isMuseum)) {
-      this.hemiLight.color.set('#89AEDB');
-      this.hemiLight.groundColor.set('#3A291C');
-    } else {
-      const cfg = SCENES_MANIFEST.find((s) => s.id === this.state.sceneId) || SCENES_MANIFEST[0];
-      this.hemiLight.color.set(cfg.ambientTint);
-      this.hemiLight.groundColor.set('#302A24');
-    }
-    this.scene.environmentIntensity = envIntensity;
-    if (this.renderer) this.renderer.toneMappingExposure = exposure;
-
-    // Drive Practical 2750K Lamp Rig (calibrated for linear decay=1 in millimeter units)
-    if (this.lampUpSpot) this.lampUpSpot.intensity = lampFactor * 520;
-    if (this.lampDownSpot) this.lampDownSpot.intensity = lampFactor * 420;
-    if (this.nordicLampLight) this.nordicLampLight.intensity = lampFactor * 260;
-    if (this.lampHaloSprite) {
-      this.lampHaloSprite.material.opacity = this.prefersReducedMotion ? lampFactor * 0.22 : lampFactor * 0.42;
-    }
-
-    if (this.nordicMats?.NordicLampShade) {
-      this.nordicMats.NordicLampShade.emissive.set('#FFC680');
-      this.nordicMats.NordicLampShade.emissiveIntensity = 0.08 + lampFactor * 1.65;
-    }
-    if (this.nordicMats?.NordicWindowSky) {
-      this.nordicMats.NordicWindowSky.emissiveIntensity = isMuseum ? 0.35 : (isDay ? 1.15 : isBlueHour ? 0.88 : 0.45);
-    }
+    this.daylightController?.apply({
+      hours: h,
+      sceneId: this.state.sceneId,
+      lightId: this.state.lightId,
+      nordicMats: this.nordicMats,
+      baseShadowRadius: this.qualityController?.getPreset()?.shadowRadius ?? 3.0,
+      forceSky,
+    });
 
     this._syncPlantEveningSheen(h);
   }
@@ -1641,7 +1486,8 @@ export class ShowcaseStage {
     this.controls?.dispose();
     this.qualityController?.dispose();
     this.profiler?.dispose();
-    this._iblRenderTarget?.dispose();
+    this.daylightController?.dispose();
+    this.envManager?.dispose();
     this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);
     disposeObject3D(this.plantGroup);

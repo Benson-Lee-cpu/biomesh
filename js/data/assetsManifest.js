@@ -18,7 +18,7 @@ export const LOCAL_MODEL_DIR = 'c:\\Users\\USER\\Downloads\\3D模型';
  * and paste their relative paths here to swap in 10 seconds.
  */
 export const ENVIRONMENT_OVERRIDES = {
-  hdriUrl: '',         // e.g. 'textures/env/nordic_living_1k.hdr'
+  hdriUrl: 'textures/env/nordic_interior_1k.hdr', // Poly Haven CC0 1K Nordic interior HDRI (lebombo)
   oakAlbedoUrl: '',    // e.g. 'textures/env/oak_albedo.jpg'
   limewashUrl: '',     // e.g. 'textures/env/limewash_plaster.jpg'
   skyBackdropUrl: '',  // e.g. 'textures/env/twilight_trees.jpg'
