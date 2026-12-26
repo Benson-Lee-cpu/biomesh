@@ -503,6 +503,28 @@ main.sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg); }
 main.sidebar-collapsed #settings-panel,
 main.sidebar-collapsed .gallery-panel { display: none; }
 
+/* Below 1000px (narrow desktop/tablet), turn the Studio settings panel into a slide-over drawer
+   so the 3D viewport always keeps full breathing room (>= 65% or 100% when collapsed). */
+@media (max-width: 1000px) and (min-width: 700px) {
+  #settings-panel,
+  .gallery-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: min(340px, 42vw);
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.48);
+  }
+  .sidebar-toggle {
+    right: min(340px, 42vw);
+    z-index: 21;
+  }
+  main.sidebar-collapsed .sidebar-toggle {
+    right: 0;
+  }
+}
+
 #settings-panel {
   flex-shrink: 0;
   background: var(--surface);

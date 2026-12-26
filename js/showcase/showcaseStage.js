@@ -69,6 +69,7 @@ export class ShowcaseStage {
     this.state = {
       modelId: initialState.modelId || 'multi-ed',
       plantId: initialState.plantId || 'platycerium',
+      lightId: initialState.lightId || 'bright',
       textureId: initialState.textureId || 'camphor',
       sceneId: initialState.sceneId || 'oak',
       timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
@@ -90,6 +91,7 @@ export class ShowcaseStage {
     this._targetExplode = 0;
     this._currentExplode = 0;
     this._lastInteractionTime = performance.now();
+    this._attractPhase = 0.35;
     this._loadToken = 0;
     this._plantToken = 0;
     this._customDroppedFile = null;
@@ -159,10 +161,13 @@ export class ShowcaseStage {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
     this.controls.target.set(-18, 158, -10);
-    this.controls.minDistance = 160;
-    this.controls.maxDistance = 740; // Clamped inside Nordic room walls so camera never clips outside!
-    this.controls.maxPolarAngle = Math.PI * 0.492; // Prevent camera clipping below tabletop!
-    this.controls.minPolarAngle = 0.14;
+    this.controls.minDistance = 155;
+    this.controls.maxDistance = 680; // Clamped inside Nordic room walls so camera never clips outside!
+    this.controls.maxPolarAngle = Math.PI * 0.488; // Prevent camera clipping below tabletop!
+    this.controls.minPolarAngle = 0.18;
+    // Constrain azimuth to the open front arc of the room so camera never orbits behind the back wall (z=-360) or left wall (x=-920)
+    this.controls.minAzimuthAngle = -Math.PI * 0.43;
+    this.controls.maxAzimuthAngle = Math.PI * 0.45;
 
     // Any user camera control immediately exits Attract Mode
     this.controls.addEventListener('start', () => this.noteUserInteraction());
@@ -176,6 +181,7 @@ export class ShowcaseStage {
     // ResizeObserver keeps viewport razor-sharp at any desktop/mobile split
     this._onWindowResize = () => this.resize();
     this._resizeObserver = new ResizeObserver(this._onWindowResize);
+    this._resizeObserver.observe(this.canvas);
     if (this.canvas.parentElement) {
       this._resizeObserver.observe(this.canvas.parentElement);
     }
@@ -500,6 +506,26 @@ export class ShowcaseStage {
     this.lampHaloSprite.position.set(-440, 236, -55);
     this.lampHaloSprite.scale.set(270, 210, 1);
     this.scene.add(this.lampHaloSprite);
+
+    // 5. Dedicated Full-Spectrum Horticultural Grow Light (active when lightId === 'growlight')
+    this.growSpotLight = new THREE.SpotLight(0xffe0f2, 0, 1250, Math.PI * 0.28, 0.72, 1);
+    this.growSpotLight.position.set(18, 560, 72);
+    this.growSpotLight.target.position.set(0, 150, 0);
+    this.scene.add(this.growSpotLight);
+    this.scene.add(this.growSpotLight.target);
+
+    const growHaloMat = new THREE.SpriteMaterial({
+      map: getLampHaloTexture(),
+      color: new THREE.Color('#F5B8E4'),
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.growHaloSprite = new THREE.Sprite(growHaloMat);
+    this.growHaloSprite.position.set(18, 495, 58);
+    this.growHaloSprite.scale.set(240, 120, 1);
+    this.scene.add(this.growHaloSprite);
   }
 
   _buildWaterSimulation() {
@@ -617,10 +643,11 @@ export class ShowcaseStage {
   }
 
   resize() {
-    if (!this.renderer || !this.canvas.parentElement) return;
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
+    if (!this.renderer || !this.canvas) return;
+    const cRect = this.canvas.getBoundingClientRect();
+    const pRect = this.canvas.parentElement?.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(cRect.width > 2 ? cRect.width : (pRect?.width || 0)));
+    const h = Math.max(1, Math.floor(cRect.height > 2 ? cRect.height : (pRect?.height || 0)));
     if (w <= 2 || h <= 2) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -995,6 +1022,15 @@ export class ShowcaseStage {
   }
 
   /**
+   * Apply user-selected indoor lighting environment (`bright` / `ambient` / `growlight`)
+   * directly to 3D ambient light, directional key, horticultural grow-light spotlight, and exposure.
+   */
+  setLightProfile(lightId) {
+    this.state.lightId = lightId || 'bright';
+    this.setTimeOfDay(this.state.timeHours);
+  }
+
+  /**
    * 24-Hour Circadian Dual-Color-Temperature Shadow Play
    * (06:30 Dawn -> 12:30 Crisp Daylight -> 17:30 Golden Sunset -> 19:18 Blue Hour -> 22:30 Quiet Night)
    */
@@ -1084,9 +1120,48 @@ export class ShowcaseStage {
       lampFactor = 1.05;
     }
 
+    // Apply daily light environment profile (`bright` / `ambient` / `growlight`) to real 3D lighting!
+    const lightProfile = this.state.lightId || 'bright';
+    let growIntensity = 0;
+    let growHaloOpacity = 0;
+    if (lightProfile === 'bright') {
+      sunIntensity *= 1.18;
+      hemiIntensity *= 1.06;
+      envIntensity *= 1.05;
+      exposure += 0.04;
+      if (this.rimLight) {
+        this.rimLight.color.set('#A8CEEE');
+        this.rimLight.intensity = 0.42;
+      }
+    } else if (lightProfile === 'ambient') {
+      // Soft diffused indoor ambient light: lower direct sun contrast, lifted hemisphere fill
+      sunIntensity *= 0.56;
+      hemiIntensity *= 1.28;
+      envIntensity *= 0.90;
+      exposure -= 0.05;
+      if (this.rimLight) {
+        this.rimLight.color.set('#B4C2CC');
+        this.rimLight.intensity = 0.30;
+      }
+    } else if (lightProfile === 'growlight') {
+      // Focused overhead full-spectrum botanical grow-light cone + warm-magenta rim accent
+      sunIntensity *= 0.54;
+      hemiIntensity *= 0.78;
+      envIntensity *= 0.85;
+      exposure += 0.06;
+      growIntensity = isMuseum ? 980 : 860;
+      growHaloOpacity = this.prefersReducedMotion ? 0.16 : 0.30;
+      if (this.rimLight) {
+        this.rimLight.color.set('#E2B6EA');
+        this.rimLight.intensity = 0.55;
+      }
+    }
+
     this.sunLight.color.copy(sunColor);
     this.sunLight.intensity = sunIntensity;
     this.hemiLight.intensity = hemiIntensity;
+    if (this.growSpotLight) this.growSpotLight.intensity = growIntensity;
+    if (this.growHaloSprite) this.growHaloSprite.material.opacity = growHaloOpacity;
     if (isBlueHour || (!isDay && !isMuseum)) {
       this.hemiLight.color.set('#89AEDB');
       this.hemiLight.groundColor.set('#3A291C');
@@ -1307,6 +1382,26 @@ export class ShowcaseStage {
     return this.canvas.toDataURL('image/png');
   }
 
+  /**
+   * Keep camera & OrbitControls target strictly inside the Nordic room diorama bounds
+   * so neither idle Attract Mode nor manual orbit/pan ever clips into the back wall (z=-360),
+   * floating shelf (z=-196), left wall (x=-920), or below the desk (y=0).
+   */
+  _clampCameraToRoom() {
+    if (!this.camera || !this.controls) return;
+    const t = this.controls.target;
+    t.x = Math.max(-200, Math.min(200, t.x));
+    t.y = Math.max(45, Math.min(310, t.y));
+    t.z = Math.max(-90, Math.min(160, t.z));
+
+    const p = this.camera.position;
+    p.x = Math.max(-720, Math.min(820, p.x));
+    p.y = Math.max(28, Math.min(660, p.y));
+    // Extra clearance near upper-right floating shelf (x>100, y>260, z=-196)
+    const minZ = (p.y > 260 && p.x > 100) ? -80 : -130;
+    if (p.z < minZ) p.z = minZ;
+  }
+
   _startLoop() {
     if (this._rafId || this.paused || this.disposed) return;
     const tick = () => {
@@ -1317,17 +1412,28 @@ export class ShowcaseStage {
       const dt = Math.min(0.05, this._clock.getDelta());
       const elapsed = this._clock.elapsedTime;
 
-      // 1. 45s Idle Attract Mode check (time-of-day throttled to ~6Hz to avoid canvas rebuild churn!)
+      // 1. 45s Idle Attract Mode check (front-arc pendulum sweep — never clips into walls!)
       const idleSec = (performance.now() - this._lastInteractionTime) / 1000;
       if (this.state.attractEnabled && !this.prefersReducedMotion && idleSec > 45) {
         if (!this.state.attractActive) {
           this.state.attractActive = true;
+          // Initialize pendulum phase from current azimuth so transition is seamless
+          const curOff = this.camera.position.clone().sub(this.controls.target);
+          const curAz = Math.atan2(curOff.x, Math.max(1, curOff.z));
+          this._attractPhase = Math.asin(Math.max(-0.98, Math.min(0.98, curAz / 0.88)));
           this.cb.onAttractChange?.(true);
         }
-        // Slow graceful camera orbit + throttled circadian time drift
-        const offset = this.camera.position.clone().sub(this.controls.target);
-        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.14);
-        this.camera.position.copy(this.controls.target).add(offset);
+        // Smooth front-arc sweep (-50° to +50°) staying cleanly inside the Nordic room!
+        this._attractPhase += dt * 0.22;
+        const targetAz = Math.sin(this._attractPhase) * 0.88;
+        const radius = 585 + Math.cos(this._attractPhase * 0.7) * 42;
+        const heightOffset = 88 + Math.sin(this._attractPhase * 1.15) * 32;
+        const desiredPos = new THREE.Vector3(
+          this.controls.target.x + Math.sin(targetAz) * radius,
+          this.controls.target.y + heightOffset,
+          this.controls.target.z + Math.cos(targetAz) * radius
+        );
+        this.camera.position.lerp(desiredPos, Math.min(1, dt * 2.2));
         this.state.timeHours = (this.state.timeHours + dt * 0.35) % 24;
         if (elapsed - this._lastAttractTimeSync > 0.16) {
           this._lastAttractTimeSync = elapsed;
@@ -1472,6 +1578,7 @@ export class ShowcaseStage {
       }
 
       this.controls.update();
+      this._clampCameraToRoom();
       this.renderer.render(this.scene, this.camera);
       this._emitHotspots();
     };

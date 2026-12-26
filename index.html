@@ -54,9 +54,13 @@
     </a>
 
     <div class="bm-mode-switch" role="tablist" aria-label="Mode Switcher">
-      <button type="button" id="nav-mode-showcase" class="bm-mode-btn active" data-bm-copy="navShowcase">Bio Mesh 展場體驗 Showcase</button>
-      <button type="button" id="nav-mode-studio" class="bm-mode-btn" data-bm-copy="navStudio">BumpMesh 完整編輯器 Studio</button>
+      <button type="button" id="nav-mode-showcase" class="bm-mode-btn active" role="tab" aria-selected="true" aria-controls="showcase-app" tabindex="0" data-bm-copy="navShowcase">Bio Mesh 展場體驗</button>
+      <button type="button" id="nav-mode-studio" class="bm-mode-btn" role="tab" aria-selected="false" aria-controls="studio-main" tabindex="-1" data-bm-copy="navStudio">開啟 Studio 編輯器</button>
     </div>
+    <select id="bm-mode-select" class="bm-mode-select" aria-label="Mode Switcher">
+      <option value="showcase">Bio Mesh 展場</option>
+      <option value="studio">Studio 編輯器</option>
+    </select>
 
     <div id="bm-nav-jumps" class="bm-nav-jumps">
       <a href="#bm-hero-stage" data-bm-copy="jumpDemo">生態劇場</a>
@@ -78,7 +82,7 @@
   </nav>
 
   <!-- ─── Mode 1: Bio Mesh Exhibition Showcase ─────────────────────── -->
-  <div id="showcase-app">
+  <div id="showcase-app" role="tabpanel" aria-labelledby="nav-mode-showcase">
     <section id="bm-hero-stage">
       <!-- Left: Immersive 3D Tabletop Micro-Ecology Stage (Sticky + Floating PiP Dock on Scroll) -->
       <div id="bm-stage-slot" class="bm-stage-slot">
@@ -101,11 +105,21 @@
         </div>
 
         <div class="bm-stage-top-right">
-          <button type="button" id="bm-hotspots-btn" class="bm-glass-btn" data-bm-copy="hotspotsBtn">📍 內部結構標註</button>
-          <button type="button" id="bm-loupe-btn" class="bm-glass-btn" data-bm-copy="loupeBtn">🔍 微距放大鏡</button>
-          <button type="button" id="bm-scale-prop-btn" class="bm-glass-btn" data-bm-copy="scalePropBtn">☕ 實體比例尺參考物</button>
-          <button type="button" id="bm-snapshot-btn" class="bm-glass-btn" data-bm-copy="snapshotBtn">📸 高解析截圖</button>
-          <button type="button" id="bm-panel-collapse" class="bm-glass-btn" data-bm-copy="collapsePanelBtn">收合控制面板</button>
+          <div class="bm-view-tools-wrap">
+            <button type="button" id="bm-view-tools-toggle" class="bm-glass-btn" aria-expanded="false" aria-haspopup="true" aria-controls="bm-view-tools-menu">
+              <span data-bm-copy="viewToolsBtn">檢視工具</span>
+              <span id="bm-view-tools-badge" class="bm-tools-badge hidden">0</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <div id="bm-view-tools-menu" class="bm-view-tools-menu hidden" role="menu" aria-label="View tools">
+              <button type="button" id="bm-hotspots-btn" class="bm-menu-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="hotspotsBtn">📍 內部結構標註</button>
+              <button type="button" id="bm-loupe-btn" class="bm-menu-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="loupeBtn">🔍 微距放大鏡</button>
+              <button type="button" id="bm-scale-prop-btn" class="bm-menu-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="scalePropBtn">☕ 實體比例尺參考物</button>
+              <hr class="bm-menu-sep" />
+              <button type="button" id="bm-snapshot-btn" class="bm-menu-item" role="menuitem" data-bm-copy="snapshotBtn">📸 高解析截圖</button>
+            </div>
+          </div>
+          <button type="button" id="bm-panel-collapse" class="bm-glass-btn" data-bm-copy="collapsePanelBtn">收合面板</button>
         </div>
 
         <canvas id="showcase-canvas" role="img" aria-label="Bio Mesh 3D Desktop Micro-Ecology Preview"></canvas>
@@ -182,24 +196,43 @@
 
       <!-- Right: 3-Step Plant-to-Substrate Configurator Panel -->
       <aside class="bm-config-sidebar" aria-label="Plant to Substrate Configurator">
-        <div class="bm-cfg-block">
-          <span class="bm-cfg-title" data-bm-copy="step1Title">STEP 1 · 選擇你的附生植物主角</span>
-          <div id="bm-plants-grid" class="bm-plants-grid"></div>
-          <div id="bm-plant-live-note" class="bm-plant-live-note"></div>
-        </div>
+        <details class="bm-cfg-step" open>
+          <summary class="bm-cfg-step-head">
+            <span class="bm-cfg-title" data-bm-copy="step1Title">STEP 1 · 附生植物與日常環境</span>
+            <span class="bm-step-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="bm-cfg-step-body">
+            <div id="bm-plants-grid" class="bm-plants-grid"></div>
+            <div id="bm-plant-live-note" class="bm-plant-live-note"></div>
 
-        <div class="bm-cfg-block">
-          <span class="bm-cfg-title" data-bm-copy="step2Title">STEP 2 · 日常光線與澆水習慣</span>
-          <div id="bm-light-row" class="bm-pill-row"></div>
-          <div id="bm-water-row" class="bm-pill-row"></div>
-        </div>
+            <div class="bm-sub-group">
+              <div class="bm-sub-label-row">
+                <span class="bm-sub-label" data-bm-copy="lightEnvLabel">光線環境（即時套用至 3D 光影）</span>
+              </div>
+              <div id="bm-light-row" class="bm-pill-row"></div>
+            </div>
 
-        <div class="bm-cfg-block">
-          <span class="bm-cfg-title" data-bm-copy="step3Title">STEP 3 · 桌上空間與光影情境</span>
-          <div id="bm-scenes-grid" class="bm-scenes-grid"></div>
-        </div>
+            <div class="bm-sub-group">
+              <div class="bm-sub-label-row">
+                <span class="bm-sub-label" data-bm-copy="waterPlanLabel">灌溉計畫（影響照護建議與評分）</span>
+                <button type="button" id="bm-water-sim-inline-btn" class="bm-inline-sim-btn" data-bm-copy="waterNowBtn">💧 立即模擬一次澆水</button>
+              </div>
+              <div id="bm-water-row" class="bm-pill-row"></div>
+            </div>
+          </div>
+        </details>
 
-        <!-- Ecological Compatibility Gauges (Honestly labeled as Concept Estimation) -->
+        <details class="bm-cfg-step" open>
+          <summary class="bm-cfg-step-head">
+            <span class="bm-cfg-title" data-bm-copy="step3Title">STEP 2 · 桌上空間與光影情境</span>
+            <span class="bm-step-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="bm-cfg-step-body">
+            <div id="bm-scenes-grid" class="bm-scenes-grid"></div>
+          </div>
+        </details>
+
+        <!-- Ecological Compatibility Gauges & Explicit Recommendation Banner -->
         <div class="bm-gauges-card">
           <div class="bm-gauges-head">
             <strong data-bm-copy="gaugeTitle">生態適配度儀表</strong>
@@ -224,33 +257,44 @@
             <span data-bm-copy="careRhythmLabel">概念估算照護節奏</span>
             <strong id="bm-care-rhythm-val">約每 4–6 天澆透一次</strong>
           </div>
+          <div id="bm-rec-banner" class="bm-rec-banner hidden">
+            <div id="bm-rec-text" class="bm-rec-text"></div>
+            <button type="button" id="bm-apply-rec-btn" class="bm-apply-rec-btn" data-bm-copy="applyRecBtn">套用建議配置</button>
+          </div>
           <div id="bm-active-cmf-chips" class="bm-cmf-chips"></div>
         </div>
 
-        <!-- Substrate Model & Real Scan .3mf Selector -->
-        <div class="bm-cfg-block">
-          <span class="bm-cfg-title" data-bm-copy="modelSelectTitle">基質模型切換（含本機實測仙人掌骨 .3mf）</span>
-          <div id="bm-models-list" class="bm-models-list"></div>
-          <label class="bm-drop-local-label" for="bm-local-model-input" data-bm-copy="dropLocalBtn">
-            📂 拖放或載入本機 .3mf / .stl / .glb 實測模型
-          </label>
-          <input type="file" id="bm-local-model-input" accept=".3mf,.stl,.obj,.glb,.gltf" hidden />
-          <label class="bm-phosphor-row">
-            <input type="checkbox" id="bm-preserve-color-chk" checked />
-            <span data-bm-copy="preserveColorLbl">保留 3MF 內嵌多材質原色</span>
-          </label>
-        </div>
-
-        <!-- Biomimetic Micro-Textures -->
-        <div class="bm-cfg-block">
-          <span class="bm-cfg-title" data-bm-copy="texSelectTitle">表面仿生微結構（可帶入 Studio 位移匯出）</span>
-          <div id="bm-textures-grid" class="bm-textures-grid"></div>
-        </div>
+        <!-- Step 3: Substrate Model & Biomimetic Texture (Manual Selection with Lock Indicator) -->
+        <details class="bm-cfg-step" id="bm-step-substrate">
+          <summary class="bm-cfg-step-head">
+            <span class="bm-cfg-title" data-bm-copy="stepSubstrateTitle">STEP 3 · 基質模型與表面仿生紋理</span>
+            <span id="bm-manual-lock-badge" class="bm-lock-badge hidden"></span>
+            <span class="bm-step-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="bm-cfg-step-body">
+            <div class="bm-sub-group">
+              <span class="bm-sub-label" data-bm-copy="modelSelectTitle">基質模型切換（含本機實測仙人掌骨 .3mf）</span>
+              <div id="bm-models-list" class="bm-models-list"></div>
+              <label class="bm-drop-local-label" for="bm-local-model-input" data-bm-copy="dropLocalBtn">
+                📂 拖放或載入本機 .3mf / .stl / .glb 實測模型
+              </label>
+              <input type="file" id="bm-local-model-input" accept=".3mf,.stl,.obj,.glb,.gltf" hidden />
+              <label class="bm-phosphor-row">
+                <input type="checkbox" id="bm-preserve-color-chk" checked />
+                <span data-bm-copy="preserveColorLbl">保留 3MF 內嵌多材質原色</span>
+              </label>
+            </div>
+            <div class="bm-sub-group">
+              <span class="bm-sub-label" data-bm-copy="texSelectTitle">表面仿生微結構（可帶入 Studio 位移匯出）</span>
+              <div id="bm-textures-grid" class="bm-textures-grid"></div>
+            </div>
+          </div>
+        </details>
 
         <!-- Take-Home Artifact & Studio Handoff CTAs -->
         <div class="bm-cta-stack">
-          <button type="button" id="bm-open-poster-btn" class="bm-cta-gold" data-bm-copy="posterBtn">✦ 生成專屬桌上生態配方卡</button>
-          <button type="button" id="bm-handoff-studio-btn" class="bm-cta-secondary" data-bm-copy="handoffBtn">◈ 帶入 Studio 匯出可列印 3D 檔</button>
+          <button type="button" id="bm-handoff-studio-btn" class="bm-cta-gold" data-bm-copy="handoffBtn">◈ 以此配置建立列印模型（帶入 Studio）</button>
+          <button type="button" id="bm-open-poster-btn" class="bm-cta-secondary" data-bm-copy="posterBtn">✦ 生成專屬桌上生態配方卡</button>
         </div>
       </aside>
     </section>
@@ -340,9 +384,16 @@
     </div>
   </header>
 
-  <main>
+  <main id="studio-main" role="tabpanel" aria-labelledby="nav-mode-studio">
     <!-- ─── 3-D Viewport ─────────────────────────────────────────── -->
     <section id="viewport-section">
+      <div id="studio-handoff-banner" class="studio-handoff-banner hidden" role="status" aria-live="polite">
+        <div class="studio-handoff-items" id="studio-handoff-items"></div>
+        <div class="studio-handoff-actions">
+          <button type="button" id="studio-handoff-back" class="studio-handoff-btn">← 返回展場</button>
+          <button type="button" id="studio-handoff-dismiss" class="studio-handoff-close" aria-label="Dismiss">✕</button>
+        </div>
+      </div>
       <div id="drop-zone" class="drop-zone">
         <div id="drop-hint" class="drop-hint">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -497,15 +548,15 @@
           <div class="scale-grid">
             <div class="scale-input-group">
               <label for="scale-size-x">X</label>
-              <input type="number" id="scale-size-x" class="val" value="50" min="0.1" max="10000" step="0.5" aria-label="Model size X (mm)" />
+              <input type="number" id="scale-size-x" class="val" value="50" min="0.1" max="10000" step="any" aria-label="Model size X (mm)" />
             </div>
             <div class="scale-input-group">
               <label for="scale-size-y">Y</label>
-              <input type="number" id="scale-size-y" class="val" value="50" min="0.1" max="10000" step="0.5" aria-label="Model size Y (mm)" />
+              <input type="number" id="scale-size-y" class="val" value="50" min="0.1" max="10000" step="any" aria-label="Model size Y (mm)" />
             </div>
             <div class="scale-input-group">
               <label for="scale-size-z">Z</label>
-              <input type="number" id="scale-size-z" class="val" value="50" min="0.1" max="10000" step="0.5" aria-label="Model size Z (mm)" />
+              <input type="number" id="scale-size-z" class="val" value="50" min="0.1" max="10000" step="any" aria-label="Model size Z (mm)" />
             </div>
           </div>
           <div class="scale-panel-head" style="margin-top:6px;">
@@ -515,15 +566,15 @@
           <div class="scale-grid">
             <div class="scale-input-group">
               <label for="scale-pct-x">X%</label>
-              <input type="number" id="scale-pct-x" class="val" value="100" min="1" max="10000" step="5" aria-label="Model scale X (%)" />
+              <input type="number" id="scale-pct-x" class="val" value="100" min="1" max="10000" step="any" aria-label="Model scale X (%)" />
             </div>
             <div class="scale-input-group">
               <label for="scale-pct-y">Y%</label>
-              <input type="number" id="scale-pct-y" class="val" value="100" min="1" max="10000" step="5" aria-label="Model scale Y (%)" />
+              <input type="number" id="scale-pct-y" class="val" value="100" min="1" max="10000" step="any" aria-label="Model scale Y (%)" />
             </div>
             <div class="scale-input-group">
               <label for="scale-pct-z">Z%</label>
-              <input type="number" id="scale-pct-z" class="val" value="100" min="1" max="10000" step="5" aria-label="Model scale Z (%)" />
+              <input type="number" id="scale-pct-z" class="val" value="100" min="1" max="10000" step="any" aria-label="Model scale Z (%)" />
             </div>
           </div>
           <div class="scale-presets-row">
@@ -728,7 +779,7 @@
         <div class="form-row slider-row">
           <label for="scale-u" data-i18n="labels.textureSizeU" data-i18n-title="tooltips.textureSize" title="Physical size of one texture repeat in millimetres — the same value gives the same physical pattern size on any model.">Size U (mm)</label>
           <input type="range" id="scale-u" min="0" max="1000" step="1" value="435" />
-          <input type="number" class="val" id="scale-u-val" value="25" min="0.01" max="10000" step="0.5" />
+          <input type="number" class="val" id="scale-u-val" value="25" min="0.01" max="10000" step="any" />
         </div>
         <div class="lock-row">
           <div class="lock-line"></div>
@@ -744,7 +795,7 @@
         <div class="form-row slider-row">
           <label for="scale-v" data-i18n="labels.textureSizeV" data-i18n-title="tooltips.textureSize" title="Physical size of one texture repeat in millimetres — the same value gives the same physical pattern size on any model.">Size V (mm)</label>
           <input type="range" id="scale-v" min="0" max="1000" step="1" value="435" />
-          <input type="number" class="val" id="scale-v-val" value="25" min="0.01" max="10000" step="0.5" />
+          <input type="number" class="val" id="scale-v-val" value="25" min="0.01" max="10000" step="any" />
         </div>
         <div class="form-row slider-row">
           <label for="offset-u" data-i18n="labels.offsetU">Offset U</label>
@@ -769,9 +820,13 @@
         </div>
       </section>
 
-      <!-- Masking -->
-      <section class="panel-section">
-        <h2 data-i18n="sections.masking">Masking</h2>
+      <!-- Masking (collapsible, collapsed by default to keep core workflow focused) -->
+      <section class="panel-section advanced-section collapsed" id="masking-section">
+        <h2 class="advanced-toggle" id="masking-toggle" aria-expanded="false" role="button" tabindex="0">
+          <span class="advanced-chevron" aria-hidden="true">▸</span>
+          <span data-i18n="sections.masking">Masking</span>
+        </h2>
+        <div class="advanced-content" id="masking-content">
 
         <!-- By Angle -->
         <h3 class="panel-subsection-heading" data-i18n="sections.maskAngles" data-i18n-title="tooltips.maskAngles" title="0° = no masking. Surfaces within this angle of horizontal will not be textured.">By Angle ⓘ</h3>
@@ -891,7 +946,7 @@
             <button id="falloff-curve-ease" class="excl-seg-btn active" aria-pressed="true" data-i18n="falloffCurve.ease" data-i18n-title="falloffCurve.easeTitle" title="Starts very gently at the mask edge, then rises more steeply to full height.">Ease-In</button>
           </div>
         </div>
-
+        </div>
       </section>
 
       <!-- Advanced / Beta Features (collapsible) -->

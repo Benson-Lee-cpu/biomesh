@@ -43,8 +43,8 @@ import {
 
 const UI_COPY = {
   'zh-TW': {
-    navShowcase: 'Bio Mesh 展場體驗 Showcase',
-    navStudio: 'BumpMesh 完整編輯器 Studio',
+    navShowcase: 'Bio Mesh 展場體驗',
+    navStudio: '開啟 Studio 編輯器',
     jumpDemo: '生態劇場',
     jumpOrigin: '靈感起源',
     jumpIdeation: '6 步演進',
@@ -55,9 +55,16 @@ const UI_COPY = {
     heroKicker: 'NSTC BIOMIMETIC EPIPHYTIC SUBSTRATE · 桌上附生微生態設計展',
     heroTitle: '現場打造屬於你植物的桌上生態空間',
     heroSubtitle: '結合仙人掌骨維管束孔隙、樹皮微結構逆向工程與多材料 3D 列印呼吸晶格',
-    step1Title: 'STEP 1 · 選擇你的附生植物主角',
-    step2Title: 'STEP 2 · 日常光線與澆水習慣',
-    step3Title: 'STEP 3 · 桌上空間與光影情境',
+    step1Title: 'STEP 1 · 附生植物與日常環境',
+    step2Title: 'STEP 2 · 日常光線與灌溉計畫',
+    step3Title: 'STEP 2 · 桌上空間與光影情境',
+    stepSubstrateTitle: 'STEP 3 · 基質模型與表面仿生紋理',
+    lightEnvLabel: '光線環境（即時套用至 3D 光影）',
+    waterPlanLabel: '灌溉計畫（影響照護建議與評分）',
+    waterNowBtn: '💧 立即模擬一次澆水',
+    viewToolsBtn: '檢視工具',
+    applyRecBtn: '套用建議配置',
+    lockManualLabel: '🔒 已鎖定手動選擇',
     modelSelectTitle: '基質模型切換（含本機實測仙人掌骨 .3mf）',
     texSelectTitle: '表面仿生微結構（可帶入 Studio 位移匯出）',
     dropLocalBtn: '📂 拖放或載入本機 .3mf / .stl / .glb 實測模型',
@@ -71,7 +78,7 @@ const UI_COPY = {
     careDaysTpl: '約每 {min}–{max} 天澆透一次',
     circadianTitle: '24H 晝夜孔隙光影劇場',
     phosphorLabel: '微光夜燈概念預覽（無頻閃低光害延伸）',
-    waterBtn: '💧 模擬澆水滲流',
+    waterBtn: '💧 立即模擬澆水',
     ventBtn: '🌬️ 底部煙囪對流',
     cutawayLabel: '建築剖面切片',
     explodeLabel: '分區爆炸視圖',
@@ -80,28 +87,35 @@ const UI_COPY = {
     scalePropBtn: '☕ 實體比例尺參考物',
     snapshotBtn: '📸 高解析截圖',
     posterBtn: '✦ 生成專屬桌上生態配方卡',
-    handoffBtn: '◈ 帶入 Studio 匯出可列印 3D 檔',
-    collapsePanelBtn: '收合控制面板',
-    expandPanelBtn: '展開生態配置面板',
+    handoffBtn: '◈ 以此配置建立列印模型（帶入 Studio）',
+    collapsePanelBtn: '收合面板',
+    expandPanelBtn: '展開設定',
     touchGuardLocked: '👆 點擊啟用 3D 旋轉（目前為順暢捲動瀏覽模式）',
     touchGuardActive: '🔒 3D 觸控互動中（點擊鎖定以捲動頁面）',
   },
   en: {
-    navShowcase: 'Bio Mesh Exhibition Showcase',
-    navStudio: 'BumpMesh Full Studio Editor',
+    navShowcase: 'Bio Mesh Showcase',
+    navStudio: 'Open Studio Editor',
     jumpDemo: 'Live Demo',
     jumpOrigin: 'Origins',
     jumpIdeation: '6-Step Ideation',
     jumpResearch: 'NSTC Science',
     jumpTool: 'Why BumpMesh',
     jumpEditions: 'Editions',
-    attractBadge: 'Attract Mode Orbiting — Touch anywhere to interact',
+    attractBadge: 'Attract Mode — Touch anywhere to interact',
     heroKicker: 'NSTC BIOMIMETIC EPIPHYTIC SUBSTRATE · INDUSTRIAL DESIGN SHOWCASE',
     heroTitle: 'Craft Your Plant’s Living Desktop Micro-Ecology',
     heroSubtitle: 'Cholla skeleton macropores, reverse-engineered bark micro-relief & multi-material TPMS breathing lattices',
-    step1Title: 'STEP 1 · Choose Your Epiphytic Companion',
-    step2Title: 'STEP 2 · Daily Light & Watering Rhythm',
-    step3Title: 'STEP 3 · Desktop Spatial Environment',
+    step1Title: 'STEP 1 · Epiphyte & Daily Care',
+    step2Title: 'STEP 2 · Light & Irrigation Plan',
+    step3Title: 'STEP 2 · Desktop Scene & Lighting',
+    stepSubstrateTitle: 'STEP 3 · Substrate Model & Bark Relief',
+    lightEnvLabel: 'Light Environment (Drives Live 3D Lighting)',
+    waterPlanLabel: 'Irrigation Plan (Care Advice & Score Only)',
+    waterNowBtn: '💧 Simulate Watering Now',
+    viewToolsBtn: 'View Tools',
+    applyRecBtn: 'Apply Suggestion',
+    lockManualLabel: '🔒 Manual Selection Locked',
     modelSelectTitle: 'Substrate Edition & Real Cholla Scan (.3mf)',
     texSelectTitle: 'Biomimetic Micro-Relief (Studio-Ready)',
     dropLocalBtn: '📂 Drop or Browse Local .3mf / .stl / .glb Specimen',
@@ -124,9 +138,9 @@ const UI_COPY = {
     scalePropBtn: '☕ Mug & Scale Prop',
     snapshotBtn: '📸 HD Capture',
     posterBtn: '✦ Generate My Ecological Recipe Card',
-    handoffBtn: '◈ Open in Studio & Export Printable 3D',
+    handoffBtn: '◈ Build Printable Model in Studio',
     collapsePanelBtn: 'Hide Panel',
-    expandPanelBtn: 'Open Configurator',
+    expandPanelBtn: 'Open Panel',
     touchGuardLocked: '👆 Tap to Unlock 3D Orbit (Page Scroll Active)',
     touchGuardActive: '🔒 3D Orbit Active (Tap to Resume Page Scroll)',
   },
@@ -280,6 +294,7 @@ export function initShowcaseApp(studioBridge) {
   }, {
     modelId: appState.modelId,
     plantId: appState.plantId,
+    lightId: appState.lightId,
     textureId: appState.textureId,
     sceneId: appState.sceneId,
     timeHours: appState.timeHours,
@@ -330,15 +345,39 @@ export function initShowcaseApp(studioBridge) {
   }
 
   // ── Mode Switching (Showcase ↔ Studio) ───────────────────────────────────
+  let studioDrawerUserToggled = false;
   function setAppMode(mode) {
     appState.mode = mode === 'studio' ? 'studio' : 'showcase';
     document.body.dataset.appMode = appState.mode;
 
-    document.getElementById('nav-mode-showcase')?.classList.toggle('active', appState.mode === 'showcase');
-    document.getElementById('nav-mode-studio')?.classList.toggle('active', appState.mode === 'studio');
-    document.getElementById('bm-nav-jumps')?.classList.toggle('hidden', appState.mode !== 'showcase');
+    const showcaseTab = document.getElementById('nav-mode-showcase');
+    const studioTab = document.getElementById('nav-mode-studio');
+    const modeSelect = document.getElementById('bm-mode-select');
+    const isShowcase = appState.mode === 'showcase';
+
+    if (showcaseTab) {
+      showcaseTab.classList.toggle('active', isShowcase);
+      showcaseTab.setAttribute('aria-selected', String(isShowcase));
+      showcaseTab.tabIndex = isShowcase ? 0 : -1;
+    }
+    if (studioTab) {
+      studioTab.classList.toggle('active', !isShowcase);
+      studioTab.setAttribute('aria-selected', String(!isShowcase));
+      studioTab.tabIndex = !isShowcase ? 0 : -1;
+    }
+    if (modeSelect && modeSelect.value !== appState.mode) {
+      modeSelect.value = appState.mode;
+    }
+    document.getElementById('bm-nav-jumps')?.classList.toggle('hidden', !isShowcase);
 
     if (appState.mode === 'studio') {
+      // On narrow desktop/tablet viewports (700..1000px), start Studio with settings drawer collapsed so 3D gets 100% room
+      const studioMain = document.getElementById('studio-main');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      if (studioMain && !studioDrawerUserToggled && window.innerWidth <= 1000 && window.innerWidth >= 700) {
+        studioMain.classList.add('sidebar-collapsed');
+        sidebarToggle?.setAttribute('aria-expanded', 'false');
+      }
       syncPipState();
       requestAnimationFrame(() => {
         forceViewerResize();
@@ -351,25 +390,94 @@ export function initShowcaseApp(studioBridge) {
     soundEngine.playUiTick(appState.mode === 'studio' ? 480 : 390);
   }
 
+  function buildRecommendationReason(idealRec) {
+    const isEn = curLangKey() === 'en';
+    if (appState.waterId === 'humid') {
+      return isEn
+        ? 'High-humidity misting benefits from capillary water spreading and strong airflow.'
+        : '高濕環境需要更均勻的毛細導水與通風排濕，避免局部積水。';
+    }
+    if (appState.waterId === 'low') {
+      return isEn
+        ? 'Low-frequency dry care pairs best with macropore airflow to prevent root rot.'
+        : '偏乾通風照護最適合大孔隙呼吸結構，加速乾濕循環。';
+    }
+    if (appState.plantId === 'platycerium') {
+      return isEn
+        ? 'Overhanging staghorn fronds need high-stiffness PA6-CF anchoring and deep bark fissures.'
+        : '鹿角蕨懸垂力矩較大，需要高剛性冠部支撐與深裂紋根毛抓附。';
+    }
+    if (appState.plantId === 'orchid') {
+      return isEn
+        ? 'Velamen aerial roots clasp vertical fibrous channels while drying cleanly.'
+        : '蘭花氣生根喜愛垂直纖維溝槽纏繞並需要快速排濕。';
+    }
+    if (appState.plantId === 'tillandsia') {
+      return isEn
+        ? 'Air plants need maximum 360° ventilation so leaf centers dry quickly.'
+        : '空氣鳳梨需要 360° 大孔隙對流，確保澆水後葉心迅速風乾。';
+    }
+    return isEn
+      ? 'Compact hydrophilic buffer keeps moss pads evenly moist on a desktop.'
+      : '寬口低重心與親水微節點能為苔蘚維持穩定書桌微濕度。';
+  }
+
   // ── Render Dynamic Configurator & Ecological Gauges ──────────────────────
+  let latestIdealRec = null;
   function updateConfiguratorRecommendation(applySuggestedModelAndTex = false) {
+    const idealRec = computeEcologicalRecommendation({
+      plantId: appState.plantId,
+      lightId: appState.lightId,
+      waterId: appState.waterId,
+      modelId: null,
+      textureId: null,
+    });
+    latestIdealRec = idealRec;
+
+    // Only apply suggestion when explicitly triggered (never silently overwrite user's choice!)
+    if (applySuggestedModelAndTex) {
+      appState.userOverrodeModel = false;
+      appState.userOverrodeTex = false;
+      if (idealRec.model.id !== appState.modelId) {
+        appState.modelId = idealRec.model.id;
+        stage.setModel(appState.modelId);
+      }
+      if (idealRec.texture.id !== appState.textureId) {
+        appState.textureId = idealRec.texture.id;
+        stage.setBiomimeticTexture(appState.textureId);
+        beforeAfterCtrl?.setTexture(appState.textureId);
+      }
+    }
+
     const rec = computeEcologicalRecommendation({
       plantId: appState.plantId,
       lightId: appState.lightId,
       waterId: appState.waterId,
-      modelId: applySuggestedModelAndTex && !appState.userOverrodeModel ? null : appState.modelId,
-      textureId: applySuggestedModelAndTex && !appState.userOverrodeTex ? null : appState.textureId,
+      modelId: appState.modelId,
+      textureId: appState.textureId,
     });
 
-    if (applySuggestedModelAndTex) {
-      if (!appState.userOverrodeModel && rec.model.id !== appState.modelId) {
-        appState.modelId = rec.model.id;
-        stage.setModel(appState.modelId);
+    // Update explicit recommendation banner when current selection differs from ideal recommendation
+    const recBanner = document.getElementById('bm-rec-banner');
+    const recText = document.getElementById('bm-rec-text');
+    const differs = idealRec.model.id !== appState.modelId || idealRec.texture.id !== appState.textureId;
+    if (recBanner && recText) {
+      recBanner.classList.toggle('hidden', !differs);
+      if (differs) {
+        const isEn = curLangKey() === 'en';
+        const reason = buildRecommendationReason(idealRec);
+        recText.innerHTML = isEn
+          ? `<strong>Suggested:</strong> ${L(idealRec.model.badge)} + ${L(idealRec.texture.name)}<br/><small>${reason}</small>`
+          : `<strong>系統建議：</strong>${L(idealRec.model.badge)} ＋ ${L(idealRec.texture.name)}<br/><small>原因：${reason}</small>`;
       }
-      if (!appState.userOverrodeTex && rec.texture.id !== appState.textureId) {
-        appState.textureId = rec.texture.id;
-        stage.setBiomimeticTexture(appState.textureId);
-      }
+    }
+
+    // Update manual selection lock badge on Step 3
+    const lockBadge = document.getElementById('bm-manual-lock-badge');
+    if (lockBadge) {
+      const locked = appState.userOverrodeModel || appState.userOverrodeTex;
+      lockBadge.classList.toggle('hidden', !locked);
+      lockBadge.textContent = C('lockManualLabel');
     }
 
     // Highlight active pills
@@ -500,14 +608,24 @@ export function initShowcaseApp(studioBridge) {
       ).join('');
     }
 
-    // Step 3: Tabletop Scenes
+    // Step 2: Tabletop Scenes (Visual Thumbnail Cards instead of text-only buttons)
     const scenesGrid = document.getElementById('bm-scenes-grid');
     if (scenesGrid) {
+      const thumbGlowMap = {
+        oak: 'radial-gradient(circle at 22% 24%, rgba(255,244,218,0.68), transparent 64%)',
+        concrete: 'radial-gradient(circle at 75% 22%, rgba(226,238,248,0.48), transparent 60%)',
+        walnut: 'radial-gradient(circle at 24% 28%, rgba(255,172,96,0.58), transparent 62%)',
+        museum: 'radial-gradient(circle at 50% 18%, rgba(212,175,55,0.55), transparent 58%)',
+      };
       scenesGrid.innerHTML = SCENES_MANIFEST.map(
         (s) => `
         <button type="button" class="bm-scene-btn" data-scene-id="${s.id}">
-          <span class="bm-scene-swatch" style="background:${s.deskColor};border-color:${s.wallColor}"></span>
-          <span>
+          <span class="bm-scene-thumb" style="background:${s.wallColor}">
+            <span class="bm-scene-thumb-light" style="background:${thumbGlowMap[s.id] || thumbGlowMap.oak}"></span>
+            <span class="bm-scene-thumb-col"></span>
+            <span class="bm-scene-thumb-desk" style="background:linear-gradient(180deg, ${s.deskColor}, ${s.deskGrainColor})"></span>
+          </span>
+          <span class="bm-scene-meta">
             <strong>${L(s.name)}</strong>
             <small>${L(s.sub)}</small>
           </span>
@@ -921,7 +1039,31 @@ export function initShowcaseApp(studioBridge) {
     if (descEl) descEl.textContent = L(texMeta.loupeNote);
   }
 
-  // ── Seamless Studio Handoff (`帶入 Studio 匯出可列印 3D 檔`) ────────────
+  // ── Seamless Studio Handoff (`以此配置建立列印模型（帶入 Studio）`) ────────
+  function renderStudioHandoffBanner(rec) {
+    const banner = document.getElementById('studio-handoff-banner');
+    const items = document.getElementById('studio-handoff-items');
+    const backBtn = document.getElementById('studio-handoff-back');
+    if (!banner || !items) return;
+    const isEn = curLangKey() === 'en';
+    const ampStr = `${(rec.texture.studioAmplitude ?? 0.85).toFixed(2)} mm`;
+    items.innerHTML = isEn
+      ? `
+        <span class="sh-chip sh-origin"><strong>Source:</strong> Bio Mesh / ${L(rec.plant.name)}</span>
+        <span class="sh-chip"><strong>Model:</strong> ${L(rec.model.badge)}</span>
+        <span class="sh-chip"><strong>Relief:</strong> ${L(rec.texture.name)}</span>
+        <span class="sh-chip"><strong>Height:</strong> ${ampStr}</span>
+      `
+      : `
+        <span class="sh-chip sh-origin"><strong>來源：</strong>Bio Mesh／${L(rec.plant.name)}</span>
+        <span class="sh-chip"><strong>模型：</strong>${L(rec.model.badge)}</span>
+        <span class="sh-chip"><strong>紋理：</strong>${L(rec.texture.name)}</span>
+        <span class="sh-chip"><strong>高度：</strong>${ampStr}</span>
+      `;
+    if (backBtn) backBtn.textContent = isEn ? '← Back to Showcase' : '← 返回展場';
+    banner.classList.remove('hidden');
+  }
+
   async function triggerStudioHandoff() {
     soundEngine.playUiTick(560);
     const rec = computeEcologicalRecommendation({
@@ -940,6 +1082,7 @@ export function initShowcaseApp(studioBridge) {
       console.warn('Could not serialize procedural substrate for Studio handoff:', e);
     }
 
+    renderStudioHandoffBanner(rec);
     setAppMode('studio');
     if (studioBridge?.handoff) {
       await studioBridge.handoff({
@@ -987,9 +1130,66 @@ export function initShowcaseApp(studioBridge) {
       window.addEventListener(evt, () => stage.noteUserInteraction(), { passive: true });
     });
 
-    // Top Floating Navbar Mode Switcher
+    // Top Floating Navbar Mode Switcher (with full ARIA tablist keyboard navigation)
+    const modeTabs = [
+      document.getElementById('nav-mode-showcase'),
+      document.getElementById('nav-mode-studio'),
+    ].filter(Boolean);
     document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
     document.getElementById('nav-mode-studio')?.addEventListener('click', () => setAppMode('studio'));
+    document.getElementById('bm-mode-select')?.addEventListener('change', (e) => {
+      setAppMode(e.target.value);
+    });
+    modeTabs.forEach((tab, idx) => {
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          const nextIdx =
+            e.key === 'Home' ? 0 :
+            e.key === 'End' ? modeTabs.length - 1 :
+            (idx + (e.key === 'ArrowRight' ? 1 : -1) + modeTabs.length) % modeTabs.length;
+          const nextTab = modeTabs[nextIdx];
+          nextTab.focus();
+          setAppMode(nextTab.id === 'nav-mode-studio' ? 'studio' : 'showcase');
+        }
+      });
+    });
+
+    // Studio Handoff Banner controls & Studio collapsible Masking section
+    document.getElementById('studio-handoff-back')?.addEventListener('click', () => setAppMode('showcase'));
+    document.getElementById('studio-handoff-dismiss')?.addEventListener('click', () => {
+      document.getElementById('studio-handoff-banner')?.classList.add('hidden');
+      requestAnimationFrame(() => forceViewerResize());
+    });
+    document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
+      studioDrawerUserToggled = true;
+    });
+    const maskingToggle = document.getElementById('masking-toggle');
+    const maskingSection = document.getElementById('masking-section');
+    const toggleMasking = () => {
+      if (!maskingSection || !maskingToggle) return;
+      const collapsed = maskingSection.classList.toggle('collapsed');
+      maskingToggle.setAttribute('aria-expanded', String(!collapsed));
+    };
+    maskingToggle?.addEventListener('click', toggleMasking);
+    maskingToggle?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleMasking();
+      }
+    });
+
+    // Explicit "Apply Suggestion" button in Ecological Compatibility card
+    document.getElementById('bm-apply-rec-btn')?.addEventListener('click', () => {
+      soundEngine.playUiTick(520);
+      updateConfiguratorRecommendation(true);
+    });
+
+    // Inline "Simulate Watering Now" button inside Step 1 Irrigation Plan
+    document.getElementById('bm-water-sim-inline-btn')?.addEventListener('click', () => {
+      stage.triggerWatering();
+      soundEngine.playWaterSequence();
+    });
 
     // Top Navbar Quick Bilingual Switch (`繁中` / `EN`)
     document.getElementById('bm-lang-zh')?.addEventListener('click', () => setLang('zh-TW'));
@@ -1020,7 +1220,8 @@ export function initShowcaseApp(studioBridge) {
         soundEngine.playUiTick(380);
         appState.plantId = plantBtn.dataset.plantId;
         stage.setPlant(appState.plantId);
-        updateConfiguratorRecommendation(true);
+        // Never silently overwrite user's chosen model/texture — show explicit recommendation instead!
+        updateConfiguratorRecommendation(false);
         return;
       }
 
@@ -1028,7 +1229,9 @@ export function initShowcaseApp(studioBridge) {
       if (lightBtn) {
         soundEngine.playUiTick(420);
         appState.lightId = lightBtn.dataset.lightId;
-        updateConfiguratorRecommendation(true);
+        // Directly drive real 3D ambient light, directional key, grow-light spotlight, and exposure!
+        stage.setLightProfile(appState.lightId);
+        updateConfiguratorRecommendation(false);
         return;
       }
 
@@ -1036,7 +1239,8 @@ export function initShowcaseApp(studioBridge) {
       if (waterBtn) {
         soundEngine.playUiTick(420);
         appState.waterId = waterBtn.dataset.waterId;
-        updateConfiguratorRecommendation(true);
+        // Irrigation plan updates care advice & score only (live watering is triggered explicitly)
+        updateConfiguratorRecommendation(false);
         return;
       }
 
@@ -1163,13 +1367,52 @@ export function initShowcaseApp(studioBridge) {
       stage.setExplode(Number(expSlider.value) / 100);
     });
 
+    // View Tools Dropdown Menu (groups Hotspots, Loupe, Scale Prop, HD Capture cleanly)
+    const viewToolsToggle = document.getElementById('bm-view-tools-toggle');
+    const viewToolsMenu = document.getElementById('bm-view-tools-menu');
+    const viewToolsBadge = document.getElementById('bm-view-tools-badge');
+    const syncViewToolsBadge = () => {
+      const activeCount =
+        (stage.state.showHotspots ? 1 : 0) +
+        (appState.loupeEnabled ? 1 : 0) +
+        (stage.state.showScaleProp ? 1 : 0);
+      if (viewToolsBadge) {
+        viewToolsBadge.textContent = String(activeCount);
+        viewToolsBadge.classList.toggle('hidden', activeCount === 0);
+      }
+      viewToolsToggle?.classList.toggle('active', activeCount > 0);
+    };
+    const closeViewToolsMenu = () => {
+      viewToolsMenu?.classList.add('hidden');
+      viewToolsToggle?.setAttribute('aria-expanded', 'false');
+    };
+    viewToolsToggle?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = viewToolsMenu?.classList.contains('hidden');
+      viewToolsMenu?.classList.toggle('hidden', !willOpen);
+      viewToolsToggle.setAttribute('aria-expanded', String(!!willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (viewToolsMenu && !viewToolsMenu.classList.contains('hidden') && !e.target.closest('.bm-view-tools-wrap')) {
+        closeViewToolsMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && viewToolsMenu && !viewToolsMenu.classList.contains('hidden')) {
+        closeViewToolsMenu();
+        viewToolsToggle?.focus();
+      }
+    });
+
     // 3D Hotspots Toggle
     const hotspotsBtn = document.getElementById('bm-hotspots-btn');
     hotspotsBtn?.addEventListener('click', () => {
       const next = !stage.state.showHotspots;
       stage.setHotspotsVisible(next);
       hotspotsBtn.classList.toggle('active', next);
+      hotspotsBtn.setAttribute('aria-checked', String(next));
       document.getElementById('bm-hotspots-layer')?.classList.toggle('hidden', !next);
+      syncViewToolsBadge();
       soundEngine.playUiTick(440);
     });
 
@@ -1178,7 +1421,9 @@ export function initShowcaseApp(studioBridge) {
     loupeBtn?.addEventListener('click', () => {
       appState.loupeEnabled = !appState.loupeEnabled;
       loupeBtn.classList.toggle('active', appState.loupeEnabled);
+      loupeBtn.setAttribute('aria-checked', String(appState.loupeEnabled));
       if (!appState.loupeEnabled) loupeEl?.classList.add('hidden');
+      syncViewToolsBadge();
       soundEngine.playUiTick(510);
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -1192,11 +1437,14 @@ export function initShowcaseApp(studioBridge) {
       const next = !stage.state.showScaleProp;
       stage.setScalePropVisible(next);
       scaleBtn.classList.toggle('active', next);
+      scaleBtn.setAttribute('aria-checked', String(next));
+      syncViewToolsBadge();
       soundEngine.playUiTick(370);
     });
 
     // 1-Click HD Viewport Screenshot Download
     document.getElementById('bm-snapshot-btn')?.addEventListener('click', () => {
+      closeViewToolsMenu();
       soundEngine.playShutter();
       const url = stage.captureSnapshotDataURL();
       if (!url) return;
