@@ -41,6 +41,8 @@ import {
   exportGroupToBinarySTLFile,
   resolvePublicUrl,
 } from './showcaseModelLoader.js';
+import { QualityController } from './rendering/QualityController.js';
+import { RenderProfiler } from './rendering/RenderProfiler.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -72,6 +74,8 @@ export class ShowcaseStage {
       lightId: initialState.lightId || 'bright',
       textureId: initialState.textureId || 'camphor',
       sceneId: initialState.sceneId || 'oak',
+      qualityMode: initialState.qualityMode || (this.isMobile ? 'performance' : 'balanced'),
+      debugProfiler: !!initialState.debugProfiler,
       timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
       phosphorGlow: false,
       ventilation: false,
@@ -127,8 +131,25 @@ export class ShowcaseStage {
       return;
     }
 
-    const maxDpr = this.isMobile ? 1.5 : 2;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    this.qualityController = new QualityController({
+      renderer: this.renderer,
+      isMobile: this.isMobile,
+      initialMode: this.state.qualityMode,
+      onChange: (mode) => {
+        this.state.qualityMode = mode;
+        this.resize();
+      },
+    });
+    this.state.qualityMode = this.qualityController.getMode();
+    this.qualityController.apply();
+
+    this.profiler = new RenderProfiler({
+      renderer: this.renderer,
+      container: this.canvas.parentElement,
+      enabled: this.state.debugProfiler,
+      getQualityMode: () => this.qualityController.getMode(),
+    });
+
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -175,6 +196,7 @@ export class ShowcaseStage {
     this._buildProceduralIBL();
     this._buildEnvironment();
     this._buildLighting();
+    this.qualityController.attachLights({ sunLight: this.sunLight });
     this._buildWaterSimulation();
     this._buildConvectionSimulation();
 
@@ -652,6 +674,25 @@ export class ShowcaseStage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  setQualityMode(mode) {
+    if (!this.qualityController) return this.state.qualityMode;
+    this.qualityController.setMode(mode);
+    return this.qualityController.getMode();
+  }
+
+  getQualityMode() {
+    return this.qualityController ? this.qualityController.getMode() : this.state.qualityMode;
+  }
+
+  setProfilerEnabled(enabled) {
+    this.state.debugProfiler = !!enabled;
+    this.profiler?.setEnabled(this.state.debugProfiler);
+  }
+
+  getProfilerSnapshot() {
+    return this.profiler ? this.profiler.getSnapshot() : null;
   }
 
   setPaused(paused) {
@@ -1580,6 +1621,7 @@ export class ShowcaseStage {
       this.controls.update();
       this._clampCameraToRoom();
       this.renderer.render(this.scene, this.camera);
+      this.profiler?.recordFrame(performance.now());
       this._emitHotspots();
     };
 
@@ -1597,6 +1639,8 @@ export class ShowcaseStage {
     if (this._onContextLost) this.canvas?.removeEventListener('webglcontextlost', this._onContextLost);
     if (this._onContextRestored) this.canvas?.removeEventListener('webglcontextrestored', this._onContextRestored);
     this.controls?.dispose();
+    this.qualityController?.dispose();
+    this.profiler?.dispose();
     this._iblRenderTarget?.dispose();
     this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);

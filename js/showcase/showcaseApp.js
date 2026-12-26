@@ -63,6 +63,7 @@ const UI_COPY = {
     waterPlanLabel: '灌溉計畫（影響照護建議與評分）',
     waterNowBtn: '💧 立即模擬一次澆水',
     viewToolsBtn: '檢視工具',
+    qualityModeTitle: '渲染品質模式',
     applyRecBtn: '套用建議配置',
     lockManualLabel: '🔒 已鎖定手動選擇',
     modelSelectTitle: '基質模型切換（含本機實測仙人掌骨 .3mf）',
@@ -114,6 +115,7 @@ const UI_COPY = {
     waterPlanLabel: 'Irrigation Plan (Care Advice & Score Only)',
     waterNowBtn: '💧 Simulate Watering Now',
     viewToolsBtn: 'View Tools',
+    qualityModeTitle: 'Render Quality Mode',
     applyRecBtn: 'Apply Suggestion',
     lockManualLabel: '🔒 Manual Selection Locked',
     modelSelectTitle: 'Substrate Edition & Real Cholla Scan (.3mf)',
@@ -193,6 +195,8 @@ export function initShowcaseApp(studioBridge) {
     sceneId: params.get('scene') || 'oak',
     modelId: params.get('model') || 'multi-ed',
     textureId: params.get('tex') || 'camphor',
+    qualityMode: params.get('quality') || (window.innerWidth < 768 ? 'performance' : 'balanced'),
+    debugProfiler: params.get('debug') === '1' || params.get('debug') === 'true',
     timeHours: params.has('time') ? Math.max(0, Math.min(24, Number(params.get('time')) || 16.5)) : 16.5,
     userOverrodeModel: params.has('model'),
     userOverrodeTex: params.has('tex'),
@@ -297,6 +301,8 @@ export function initShowcaseApp(studioBridge) {
     lightId: appState.lightId,
     textureId: appState.textureId,
     sceneId: appState.sceneId,
+    qualityMode: appState.qualityMode,
+    debugProfiler: appState.debugProfiler,
     timeHours: appState.timeHours,
   });
 
@@ -1453,6 +1459,25 @@ export function initShowcaseApp(studioBridge) {
       a.download = `BioMesh-3D-${appState.plantId}-${appState.sceneId}.png`;
       a.click();
     });
+
+    // Hybrid Rendering Quality Mode Selector (Performance / Balanced / Ultra / Showcase)
+    const syncQualityButtons = () => {
+      const cur = stage.getQualityMode();
+      document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
+        const isActive = btn.dataset.qualityMode === cur;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    };
+    document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = stage.setQualityMode(btn.dataset.qualityMode);
+        appState.qualityMode = nextMode;
+        syncQualityButtons();
+        soundEngine.playUiTick(460);
+      });
+    });
+    syncQualityButtons();
 
     // Panel Collapse Toggle (so visitors can enjoy 100% unobstructed full-bleed 3D stage!)
     const collapseBtn = document.getElementById('bm-panel-collapse');

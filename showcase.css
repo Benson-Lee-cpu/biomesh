@@ -1123,6 +1123,95 @@ body[data-app-mode="studio"] #bm-poster-modal {
   margin: 3px 4px;
 }
 
+.bm-menu-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bm-muted);
+  padding: 2px 8px 4px;
+}
+
+.bm-quality-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 0 4px 2px;
+}
+
+.bm-quality-btn {
+  border: 1px solid var(--bm-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--bm-muted);
+  font-family: var(--bm-font);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.bm-quality-btn:hover {
+  color: var(--bm-text);
+  border-color: rgba(212, 175, 55, 0.45);
+}
+
+.bm-quality-btn.active {
+  background: rgba(212, 175, 55, 0.2);
+  border-color: var(--bm-gold);
+  color: var(--bm-gold);
+}
+
+/* ── Render Profiler HUD (only shown when ?debug=1) ──────────────────────── */
+.bm-render-profiler {
+  position: absolute;
+  left: 14px;
+  bottom: 132px;
+  z-index: 32;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(72, 209, 204, 0.45);
+  background: rgba(14, 18, 17, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #e6f2ef;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  pointer-events: none;
+  min-width: 218px;
+}
+
+.bm-render-profiler.hidden {
+  display: none;
+}
+
+.bm-prof-head {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--bm-cyan);
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(72, 209, 204, 0.22);
+  padding-bottom: 3px;
+}
+
+.bm-prof-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+}
+
+.bm-prof-grid span {
+  color: #96aba6;
+}
+
+.bm-prof-grid strong {
+  text-align: right;
+  color: #f4f7f6;
+  font-weight: 600;
+}
+
 /* ── Collapsible Configurator Steps, Recommendation & Manual Lock ────────── */
 .bm-cfg-step {
   border: 1px solid var(--bm-border);

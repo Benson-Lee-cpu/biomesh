@@ -180,7 +180,8 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
  * for Oak / Concrete / Walnut / Museum Plinth so grazing window & lamp light pulls satin reflection.
  */
 export function getDeskPBRMaps(sceneConfig, isMobile = false) {
-  const key = `${sceneConfig.id}:${isMobile ? 'm' : 'd'}`;
+  const id = sceneConfig.id;
+  const key = `${id}:${isMobile ? 'm' : 'd'}`;
   if (_deskMapCache.has(key)) return _deskMapCache.get(key);
 
   const W = isMobile ? 512 : 1024;
@@ -203,7 +204,7 @@ export function getDeskPBRMaps(sceneConfig, isMobile = false) {
   ctx.fillStyle = sceneConfig.deskColor;
   ctx.fillRect(0, 0, W, H);
 
-  if (key === 'oak' || key === 'walnut') {
+  if (id === 'oak' || id === 'walnut') {
     // Base satin-matte wood roughness (~0.52) and neutral bump
     rCtx.fillStyle = 'rgb(138,138,138)';
     rCtx.fillRect(0, 0, W, H);
@@ -212,7 +213,7 @@ export function getDeskPBRMaps(sceneConfig, isMobile = false) {
 
     // 4 subtle plank tonal bands
     const plankH = H / 4;
-    const plankTints = key === 'oak'
+    const plankTints = id === 'oak'
       ? ['rgba(255,244,225,0.06)', 'rgba(130,96,60,0.05)', 'rgba(255,248,236,0.04)', 'rgba(120,86,52,0.06)']
       : ['rgba(90,62,40,0.08)', 'rgba(30,18,10,0.08)', 'rgba(110,78,50,0.06)', 'rgba(26,15,9,0.09)'];
     for (let p = 0; p < 4; p++) {
@@ -284,11 +285,11 @@ export function getDeskPBRMaps(sceneConfig, isMobile = false) {
     bCtx.globalAlpha = 0.65;
     bCtx.strokeStyle = 'rgb(52,52,52)';
     bCtx.lineWidth = 2.0;
-    [256, 512, 768].forEach((py) => {
+    [H * 0.25, H * 0.5, H * 0.75].forEach((py) => {
       ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
       bCtx.beginPath(); bCtx.moveTo(0, py); bCtx.lineTo(W, py); bCtx.stroke();
     });
-  } else if (key === 'concrete') {
+  } else if (id === 'concrete') {
     rCtx.fillStyle = 'rgb(198,198,198)';
     rCtx.fillRect(0, 0, W, H);
     bCtx.fillStyle = 'rgb(130,130,130)';
