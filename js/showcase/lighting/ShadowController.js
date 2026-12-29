@@ -21,22 +21,20 @@ export class ShadowController {
     const s = this.sunLight.shadow;
     this.sunLight.castShadow = true;
 
-    // Tight frustum focused on the BioMesh column, plant fronds, tray, and immediate desk props
-    // Maximizes texel density per millimeter so foliage silhouettes cast clean, soft shadows.
-    const d = 235;
-    s.camera.near = 40;
-    s.camera.far = 1280;
+    // Wide architectural shadow frustum covering the left cross-mullion window (-2200),
+    // specimen plinth (0,0,0), floor (-720), and back wall (-1800) so window-frame shadows fall cleanly into the room.
+    const d = 2200;
+    s.camera.near = 200;
+    s.camera.far = 7600;
     s.camera.left = -d;
     s.camera.right = d;
-    s.camera.top = d + 35;
-    s.camera.bottom = -d + 20;
+    s.camera.top = d;
+    s.camera.bottom = -d;
     s.camera.updateProjectionMatrix();
 
-    // Calibrated for millimeter scene units & alpha-cutout botanical leaves:
-    // eliminates shadow-map stair-stepping and peter-panning.
-    s.bias = -0.00022;
-    s.normalBias = 0.72;
-    s.radius = 3.2;
+    s.bias = -0.0004;
+    s.normalBias = 1.6;
+    s.radius = 3.0;
   }
 
   applyPreset(preset) {

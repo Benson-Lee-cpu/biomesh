@@ -87,30 +87,23 @@ export class DaylightController {
     const isBlueHour = !isMuseum && h >= 18.2 && h <= 20.6;
     const isDay = h >= 5.2 && h <= 18.4;
 
-    // 1. Physically consistent window-side solar position!
-    // Left-rear window sits at x ∈ [-760, -240], z = -472.
-    // Sun streams diagonally forward-right from the window across the specimen onto the desk.
+    // 1. Directional sunlight positioned outside the Left Wall Window (x = -2200, z = -400, y ∈ [-20, 1980])
+    // streaming diagonally through the cross-mullion window onto the specimen, floor, and back wall!
     if (isMuseum) {
-      // Gallery overhead key from left-front-high
-      sunLight.position.set(-190, 440, 180);
+      sunLight.position.set(-400, 2200, 400);
     } else if (isBlueHour) {
-      // Cool twilight sky light streaming softly through the left-rear window
-      sunLight.position.set(-390, 250, -240);
+      sunLight.position.set(-3400, 1150, -520);
     } else if (isDay) {
-      // Simplified Scandinavian window solar arc (assumed SE/SW window orientation; not astronomical ephemeris):
-      // 06:30 low warm morning -> 12:30 high crisp daylight -> 16:30-17:30 golden raking sun
       const dayFrac = Math.max(0, Math.min(1, (h - 5.2) / (18.4 - 5.2)));
-      const elev = 0.28 + Math.sin(dayFrac * Math.PI) * 0.72; // ~16° at dawn/dusk, ~57° at midday
-      // Keep sun strictly in the left-rear window quadrant (sx < -150, sz < -80)
-      const sx = -450 + Math.sin(dayFrac * Math.PI) * 195;     // -450 (low) -> -255 (midday) -> -450 (sunset)
-      const sz = -290 + dayFrac * 175;                         // -290 (morning) -> -115 (late afternoon)
-      const sy = Math.max(135, Math.sin(elev) * 485);
+      const elev = 0.24 + Math.sin(dayFrac * Math.PI) * 0.62;
+      const sx = -3600;
+      const sz = -780 + dayFrac * 720; // sweeps cleanly across the left window opening (z ∈ [-1100, +300])
+      const sy = Math.max(950, 900 + Math.sin(elev) * 2100);
       sunLight.position.set(sx, sy, sz);
     } else {
-      // Quiet night: gentle cool moonlight angle from the window
-      sunLight.position.set(-360, 290, -250);
+      sunLight.position.set(-3400, 1400, -500);
     }
-    sunLight.target.position.set(0, 115, 0);
+    sunLight.target.position.set(200, -100, -350);
     sunLight.target.updateMatrixWorld();
 
     // 2. Base circadian lighting curve (calibrated for Scandinavian interior photography —

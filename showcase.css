@@ -1282,23 +1282,32 @@ body[data-app-mode="studio"] #showcase-app {
 /* ── Mobile One-Step-Per-Screen Layout (< 1024px, Verified at 375px) ────── */
 @media (max-width: 1023px) {
   #bm-global-nav {
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 10px;
+    gap: 6px;
   }
 
   .bm-brand-sub {
     display: none;
   }
 
-  .bm-mode-btn {
-    padding: 0 10px;
-    font-size: 11px;
+  .bm-brand-title {
+    font-size: 12px;
     letter-spacing: 0.08em;
   }
 
-  .bm-lang-pills button {
-    min-width: 36px;
+  .bm-nav-right {
+    gap: 6px;
+  }
+
+  .bm-mode-btn {
     padding: 0 8px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .bm-lang-pills button {
+    min-width: 34px;
+    padding: 0 6px;
     font-size: 11px;
   }
 

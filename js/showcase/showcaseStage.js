@@ -46,6 +46,7 @@ import { ShadowController } from './lighting/ShadowController.js';
 import { DaylightController } from './lighting/DaylightController.js';
 import { MaterialManager } from './materials/MaterialManager.js';
 import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
+import { RoomShell, SHELL_DIMS } from './environment/RoomShell.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -184,21 +185,21 @@ export class ShowcaseStage {
     this.scene.background = new THREE.Color('#232522');
     this.scene.fog = new THREE.FogExp2('#232522', 0.00038);
 
-    // 36° FOV (~50mm interior photography lens), framed so full column + plant crown sit cleanly inside with margin
-    this.camera = new THREE.PerspectiveCamera(36, 16 / 10, 4, 4200);
-    this.camera.position.set(185, 245, 725);
+    // STEP 1 Spec Camera: FOV 40°, ~260cm from column, height 150cm above floor (FLOOR_Y=-720 -> y=+780), pitch -5°
+    this.camera = new THREE.PerspectiveCamera(40, 16 / 10, 10, 14000);
+    this.camera.position.set(1150, 780, 2320);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
-    this.controls.target.set(-18, 158, -10);
-    this.controls.minDistance = 155;
-    this.controls.maxDistance = 680; // Clamped inside Nordic room walls so camera never clips outside!
-    this.controls.maxPolarAngle = Math.PI * 0.488; // Prevent camera clipping below tabletop!
-    this.controls.minPolarAngle = 0.18;
-    // Constrain azimuth to the open front arc of the room so camera never orbits behind the back wall (z=-360) or left wall (x=-920)
-    this.controls.minAzimuthAngle = -Math.PI * 0.43;
-    this.controls.maxAzimuthAngle = Math.PI * 0.45;
+    this.controls.target.set(-220, 520, -180);
+    this.controls.minDistance = 700;
+    this.controls.maxDistance = 3200;
+    // Constrained orbit (§8): horizontal ±60° around front-right, vertical ±20° so camera never leaves shell
+    this.controls.minPolarAngle = 1.25;
+    this.controls.maxPolarAngle = 1.90;
+    this.controls.minAzimuthAngle = -0.52;
+    this.controls.maxAzimuthAngle = 1.48;
 
     // Any user camera control immediately exits Attract Mode
     this.controls.addEventListener('start', () => this.noteUserInteraction());
@@ -281,69 +282,15 @@ export class ShowcaseStage {
     this.nordicMats = {};
     this._skyCanvas = createDynamicSkyCanvas();
 
-    // Fallback tabletop surface (hidden automatically once nordic_room.glb loads!)
-    const deskGeo = new THREE.CylinderGeometry(580, 580, 22, 64);
-    this.deskMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#C9AD88'),
-      roughness: 0.62,
-      metalness: 0.02,
-    });
-    this.deskMesh = new THREE.Mesh(deskGeo, this.deskMat);
-    this.deskMesh.position.y = -11;
-    this.deskMesh.receiveShadow = true;
-    this.envGroup.add(this.deskMesh);
+    // STEP 1: Clean Architectural Room Shell (600×500×320 cm, left cross-mullion window, no ceiling, 2cm corner chamfers)
+    this.roomShell = new RoomShell({ skyTexture: this._skyCanvas.texture });
+    this.envGroup.add(this.roomShell.group);
 
-    // Fallback wall (hidden once nordic_room.glb loads)
-    const wallGeo = new THREE.CylinderGeometry(560, 560, 740, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76);
-    this.wallMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#EAE6DF'),
-      roughness: 0.92,
-      metalness: 0.0,
-      side: THREE.BackSide,
-    });
-    this.wallMesh = new THREE.Mesh(wallGeo, this.wallMat);
-    this.wallMesh.position.set(0, 340, 30);
-    this.wallMesh.receiveShadow = true;
-    this.envGroup.add(this.wallMesh);
+    // Keep fallback references pointed to shell materials for backward compatibility
+    this.deskMat = this.roomShell.plinthMat;
+    this.wallMat = this.roomShell.wallMat;
 
-    // Load Blender 4.4 Kinfolk Scandinavian Residential Interior (`nordic_room.glb`)
-    _plantGltfLoader.load(
-      resolvePublicUrl('models/environments/nordic_room.glb'),
-      (gltf) => {
-        if (this.disposed) return;
-        this.nordicRoomGroup = gltf.scene;
-        this.nordicMats = this.materialManager.enhanceNordicRoom(this.nordicRoomGroup, {
-          skyTexture: this._skyCanvas.texture,
-        });
-        this.interiorEnhancer.enhance(
-          this.nordicRoomGroup,
-          this.nordicMats,
-          this.qualityController.getPreset()
-        );
-        this.deskMesh.visible = false;
-        this.wallMesh.visible = false;
-        this.envGroup.add(this.nordicRoomGroup);
-        this.setSceneEnvironment(this.state.sceneId, false);
-        this.setTimeOfDay(this.state.timeHours, true);
-
-        // Load Blender-modeled Scandinavian desktop props (`nordic_props.glb`, 72 KB)
-        _plantGltfLoader.load(
-          resolvePublicUrl('models/environments/nordic_props.glb'),
-          (propsGltf) => {
-            if (this.disposed) return;
-            this.nordicPropsGroup = propsGltf.scene;
-            this.materialManager.enhanceNordicProps(this.nordicPropsGroup);
-            this.envGroup.add(this.nordicPropsGroup);
-          },
-          undefined,
-          (err) => console.warn('[ShowcaseStage] Nordic props GLB skipped:', err)
-        );
-      },
-      undefined,
-      (err) => console.warn('[ShowcaseStage] Nordic room GLB fallback active:', err)
-    );
-
-    // Artisanal Glazed Charcoal Stoneware Drainage Tray (beveled lip + damp inner basin, zero flat black plastic!)
+    // Artisanal Glazed Charcoal Stoneware Drainage Tray (only shown for standalone raw scans)
     this.standaloneTrayGroup = new THREE.Group();
     const trayMaps = getStonewareTrayMaps();
     const trayPts = [
@@ -375,7 +322,7 @@ export class ShowcaseStage {
       new THREE.TorusGeometry(73.2, 1.15, 12, 56).rotateX(Math.PI / 2),
       new THREE.MeshStandardMaterial({
         color: new THREE.Color('#3B3E3D'),
-        emissive: new THREE.Color('#E8A948'),
+        emissive: new THREE.Color('#B4FF39'),
         emissiveIntensity: 0,
         roughness: 0.44,
         metalness: 0.12,
@@ -386,9 +333,6 @@ export class ShowcaseStage {
     this.standaloneTrayGroup.add(rim);
     this.standaloneTrayGroup.visible = false;
     this.envGroup.add(this.standaloneTrayGroup);
-
-    // Multi-Layer Grounding Contact AO Decals (eliminates all "floating" look on tray, lamp & desktop props!)
-    this._buildContactAOAndSeams();
 
     this.scene.add(this.envGroup);
   }
@@ -872,16 +816,9 @@ export class ShowcaseStage {
     }
   }
 
-  _reframeCameraSmooth(sizeMm) {
-    const targetY = Math.max(95, Math.min(185, sizeMm.y * 0.56));
-    this.controls.target.set(0, targetY, 0);
-    // Keep full plant + column framed cleanly on both desktop and narrow 40vh mobile viewports
-    const aspect = this.camera?.aspect || 1.2;
-    const desiredZ = aspect < 1.15 ? 690 : 620;
-    const desiredY = targetY + 86;
-    if (this.camera && this.camera.position.z > 660) {
-      this.camera.position.set(168, desiredY, desiredZ);
-    }
+  _reframeCameraSmooth() {
+    // Keep the fixed STEP 1 architectural camera (FOV 40°, ~260cm dist, 150cm height, -5° pitch) intact
+    // so back wall, left window, floor, and specimen remain consistently framed across model changes.
   }
 
   setBiomimeticTexture(textureId) {
@@ -1033,13 +970,10 @@ export class ShowcaseStage {
     const cfg = SCENES_MANIFEST.find((s) => s.id === sceneId) || SCENES_MANIFEST[0];
     this.state.sceneId = cfg.id;
 
-    this.materialManager?.applyScenePreset(cfg, {
-      fallbackDeskMat: this.deskMat,
-      fallbackWallMat: this.wallMat,
-    });
-
-    this.scene.background.set(cfg.bgHex);
-    if (this.scene.fog) this.scene.fog.color.set(cfg.bgHex);
+    const pal = this.roomShell?.applyScenePalette(cfg.id, this.state.timeHours);
+    const bgHex = pal?.bg || cfg.bgHex;
+    this.scene.background.set(bgHex);
+    if (this.scene.fog) this.scene.fog.color.set(bgHex);
     this.hemiLight.color.set(cfg.ambientTint);
 
     if (syncDefaultTime) {
@@ -1084,6 +1018,7 @@ export class ShowcaseStage {
       forceSky,
     });
 
+    this.roomShell?.applyScenePalette(this.state.sceneId, h);
     this._syncPlantEveningSheen(h);
   }
 
@@ -1294,23 +1229,20 @@ export class ShowcaseStage {
   }
 
   /**
-   * Keep camera & OrbitControls target strictly inside the Nordic room diorama bounds
-   * so neither idle Attract Mode nor manual orbit/pan ever clips into the back wall (z=-360),
-   * floating shelf (z=-196), left wall (x=-920), or below the desk (y=0).
+   * Keep camera & OrbitControls target strictly inside the 600×500×320 cm RoomShell bounds
+   * so camera never clips behind the back wall (z=-1800), left wall (x=-2200), or floor (y=-720).
    */
   _clampCameraToRoom() {
     if (!this.camera || !this.controls) return;
     const t = this.controls.target;
-    t.x = Math.max(-200, Math.min(200, t.x));
-    t.y = Math.max(45, Math.min(310, t.y));
-    t.z = Math.max(-90, Math.min(160, t.z));
+    t.x = Math.max(-900, Math.min(900, t.x));
+    t.y = Math.max(-200, Math.min(1100, t.y));
+    t.z = Math.max(-900, Math.min(900, t.z));
 
     const p = this.camera.position;
-    p.x = Math.max(-720, Math.min(820, p.x));
-    p.y = Math.max(28, Math.min(660, p.y));
-    // Extra clearance near upper-right floating shelf (x>100, y>260, z=-196)
-    const minZ = (p.y > 260 && p.x > 100) ? -80 : -130;
-    if (p.z < minZ) p.z = minZ;
+    p.x = Math.max(SHELL_DIMS.LEFT_WALL_X + 260, Math.min(3400, p.x));
+    p.y = Math.max(SHELL_DIMS.FLOOR_Y + 140, Math.min(2200, p.y));
+    p.z = Math.max(SHELL_DIMS.BACK_WALL_Z + 260, Math.min(3000, p.z));
   }
 
   _startLoop() {
@@ -1541,6 +1473,7 @@ export class ShowcaseStage {
     this.postProcessing?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
+    this.roomShell?.dispose();
     this.interiorEnhancer?.dispose();
     this.materialManager?.dispose();
     this._skyCanvas?.texture?.dispose();

@@ -1,0 +1,361 @@
+/*
+ * Copyright (c) 2026 Bio Mesh × BumpMesh Rebuild Contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * STEP 1 — Architectural Room Shell (`RoomShell.js`)
+ * --------------------------------------------------
+ * Exact millimeter dimensions (1 Three.js unit = 1 mm, FLOOR_Y = -720 mm, SPECIMEN_BASE_Y = 0 mm):
+ *  - Back Wall:  W 600 cm (6000 mm) × H 320 cm (3200 mm), z = -180 cm (-1800 mm) behind specimen
+ *  - Left Wall:  D 500 cm (5000 mm) × H 320 cm (3200 mm), x = -220 cm (-2200 mm) left of specimen
+ *    - Window Cutout: W 140 cm (1400 mm) × H 200 cm (2000 mm), sill H 70 cm (700 mm above floor)
+ *    - Dark Metal Frame + Cross Mullions (十字分格) casting shadows into the room
+ *  - Floor:      600 × 500 cm (6000 × 5000 mm), same material family, slightly darker tone
+ *  - Ceiling:    Omitted per spec
+ *  - Corners:    2 cm (20 mm) beveled corner fillets + subtle corner AO gradients
+ *  - Base Plinth: Minimal 40×40×72 cm architectural concrete pedestal grounding the specimen at y = 0
+ *                 (keeps specimen grounded before STEP 5 tabletop/props are introduced)
+ */
+
+import * as THREE from 'three';
+import { getCornerAOTexture } from '../proceduralAssets.js';
+
+export const SHELL_DIMS = {
+  FLOOR_Y: -720,          // -72 cm (specimen sits at y = 0, matching future 72 cm desk height)
+  WALL_H: 3200,           // 320 cm
+  BACK_WALL_W: 6000,      // 600 cm
+  BACK_WALL_Z: -1800,     // 180 cm behind specimen center (0, 0, 0)
+  LEFT_WALL_X: -2200,     // 220 cm left of specimen center
+  LEFT_WALL_D: 5000,      // 500 cm depth (z ∈ [-1800, +3200])
+  WALL_THICK: 200,        // 20 cm architectural wall depth (gives real window reveal)
+  WIN_W: 1400,            // 140 cm window width (z ∈ [-1100, +300])
+  WIN_H: 2000,            // 200 cm window height
+  WIN_SILL_H: 700,        // 70 cm above floor -> y = -20 mm
+  WIN_CENTER_Z: -400,     // Centered cleanly in left wall for default 40° camera framing
+  CHAMFER: 20,            // 2 cm corner chamfer
+};
+
+const SHELL_SCENE_PALETTES = {
+  concrete: { wall: '#94989B', floor: '#73777A', plinth: '#7E8285', bg: '#1A1D1E', sky: '#D9E4EE' },
+  oak:      { wall: '#E5DFD6', floor: '#B89B78', plinth: '#C8AD88', bg: '#201F1D', sky: '#E8EFF5' },
+  walnut:   { wall: '#4A504C', floor: '#463427', plinth: '#4C3626', bg: '#151716', sky: '#D8C7B4' },
+  museum:   { wall: '#1D2021', floor: '#151718', plinth: '#222526', bg: '#0A0C0A', sky: '#242C36' },
+};
+
+export class RoomShell {
+  constructor({ skyTexture = null } = {}) {
+    this.group = new THREE.Group();
+    this.group.name = 'ArchitecturalRoomShell';
+    this._geometries = [];
+    this._materials = [];
+    this._skyTexture = skyTexture;
+
+    this._buildMaterials();
+    this._buildGeometry();
+  }
+
+  _trackGeo(g) {
+    this._geometries.push(g);
+    return g;
+  }
+
+  _trackMat(m) {
+    this._materials.push(m);
+    return m;
+  }
+
+  _buildMaterials() {
+    const p = SHELL_SCENE_PALETTES.concrete;
+
+    // Base architectural materials (STEP 4 will upgrade full PBR maps: formwork seams, bolt holes, stains)
+    this.wallMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        name: 'ShellWallMat',
+        color: new THREE.Color(p.wall),
+        roughness: 0.90,
+        metalness: 0.0,
+      })
+    );
+
+    this.floorMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        name: 'ShellFloorMat',
+        color: new THREE.Color(p.floor),
+        roughness: 0.65,
+        metalness: 0.0,
+      })
+    );
+
+    this.plinthMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        name: 'ShellPlinthMat',
+        color: new THREE.Color(p.plinth),
+        roughness: 0.82,
+        metalness: 0.0,
+      })
+    );
+
+    // Dark architectural metal window frame & cross mullions
+    this.windowMetalMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        name: 'ShellWindowMetal',
+        color: new THREE.Color('#232629'),
+        roughness: 0.36,
+        metalness: 0.88,
+      })
+    );
+
+    // Bright exterior daylight sky backdrop outside the left window opening (fog: false so sky never dims to grey)
+    this.skyMat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        name: 'ShellWindowSky',
+        color: new THREE.Color(p.sky),
+        map: this._skyTexture || null,
+        fog: false,
+      })
+    );
+  }
+
+  _addBox(name, w, h, d, x, y, z, mat, { castShadow = false, receiveShadow = true } = {}) {
+    const geo = this._trackGeo(new THREE.BoxGeometry(w, h, d));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.position.set(x, y, z);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  _buildGeometry() {
+    const D = SHELL_DIMS;
+    const floorY = D.FLOOR_Y;
+    const topY = floorY + D.WALL_H;
+    const midY = floorY + D.WALL_H * 0.5;
+    const backXCenter = D.LEFT_WALL_X + D.BACK_WALL_W * 0.5; // +800 mm
+    const floorZCenter = D.BACK_WALL_Z + D.LEFT_WALL_D * 0.5; // +700 mm
+
+    // 1. Floor: 600 × 500 cm (6000 × 5000 mm)
+    this._addBox(
+      'ShellFloor',
+      D.BACK_WALL_W,
+      60,
+      D.LEFT_WALL_D,
+      backXCenter,
+      floorY - 30,
+      floorZCenter,
+      this.floorMat,
+      { castShadow: false, receiveShadow: true }
+    );
+
+    // 2. Back Wall: 600 × 320 cm (6000 × 3200 mm) at z = -1800 mm
+    this._addBox(
+      'ShellBackWall',
+      D.BACK_WALL_W,
+      D.WALL_H,
+      D.WALL_THICK,
+      backXCenter,
+      midY,
+      D.BACK_WALL_Z - D.WALL_THICK * 0.5,
+      this.wallMat,
+      { castShadow: false, receiveShadow: true }
+    );
+
+    // 3. Left Wall: 500 × 320 cm at x = -2200 mm with 140 × 200 cm window cutout (sill 70 cm above floor)
+    const winZMin = D.WIN_CENTER_Z - D.WIN_W * 0.5; // -1100 mm
+    const winZMax = D.WIN_CENTER_Z + D.WIN_W * 0.5; // +300 mm
+    const winYMin = floorY + D.WIN_SILL_H;          // -20 mm
+    const winYMax = winYMin + D.WIN_H;              // +1980 mm
+    const leftWallCenterX = D.LEFT_WALL_X - D.WALL_THICK * 0.5;
+
+    // 3a. Segment behind window (z: -1800 .. -1100)
+    const segBackD = winZMin - D.BACK_WALL_Z;
+    this._addBox(
+      'ShellLeftWall_Back',
+      D.WALL_THICK,
+      D.WALL_H,
+      segBackD,
+      leftWallCenterX,
+      midY,
+      D.BACK_WALL_Z + segBackD * 0.5,
+      this.wallMat,
+      { castShadow: true, receiveShadow: true }
+    );
+
+    // 3b. Segment in front of window (z: +300 .. +3200)
+    const zFrontEnd = D.BACK_WALL_Z + D.LEFT_WALL_D;
+    const segFrontD = zFrontEnd - winZMax;
+    this._addBox(
+      'ShellLeftWall_Front',
+      D.WALL_THICK,
+      D.WALL_H,
+      segFrontD,
+      leftWallCenterX,
+      midY,
+      winZMax + segFrontD * 0.5,
+      this.wallMat,
+      { castShadow: true, receiveShadow: true }
+    );
+
+    // 3c. Segment below window sill (y: -720 .. -20)
+    this._addBox(
+      'ShellLeftWall_BelowSill',
+      D.WALL_THICK,
+      D.WIN_SILL_H,
+      D.WIN_W,
+      leftWallCenterX,
+      floorY + D.WIN_SILL_H * 0.5,
+      D.WIN_CENTER_Z,
+      this.wallMat,
+      { castShadow: true, receiveShadow: true }
+    );
+
+    // 3d. Segment above window header (y: +1980 .. +2480)
+    const headerH = topY - winYMax;
+    this._addBox(
+      'ShellLeftWall_AboveHeader',
+      D.WALL_THICK,
+      headerH,
+      D.WIN_W,
+      leftWallCenterX,
+      winYMax + headerH * 0.5,
+      D.WIN_CENTER_Z,
+      this.wallMat,
+      { castShadow: true, receiveShadow: true }
+    );
+
+    // 4. Dark Metal Window Frame + Cross Mullions (十字分格) — casts real cross shadow!
+    const frameX = D.LEFT_WALL_X - D.WALL_THICK * 0.52;
+    const frameFace = 48;
+    const frameDepth = 95;
+    const winMidY = (winYMin + winYMax) * 0.5;
+
+    // Outer metal perimeter (top, bottom, back jamb, front jamb)
+    this._addBox('WinFrame_Top',   frameDepth, frameFace, D.WIN_W, frameX, winYMax - frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinFrame_Bot',   frameDepth, frameFace, D.WIN_W, frameX, winYMin + frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinFrame_Back',  frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMin + frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinFrame_Front', frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMax - frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+
+    // Cross mullions (十字分格): 1 vertical center bar + 1 horizontal center bar
+    const mullionW = 40;
+    const mullionDepth = 75;
+    this._addBox('WinMullion_V', mullionDepth, D.WIN_H - frameFace * 2, mullionW, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinMullion_H', mullionDepth, mullionW, D.WIN_W - frameFace * 2, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+
+    // Architectural window sill ledge (sits cleanly inside reveal)
+    this._addBox('WinSillLedge', D.WALL_THICK + 40, 26, D.WIN_W + 60, D.LEFT_WALL_X - D.WALL_THICK * 0.45, winYMin - 8, D.WIN_CENTER_Z, this.wallMat, { castShadow: true, receiveShadow: true });
+
+    // Exterior bright sky backdrop placed cleanly outside the left window opening
+    const skyGeo = this._trackGeo(new THREE.PlaneGeometry(3600, 3200));
+    const skyMesh = new THREE.Mesh(skyGeo, this.skyMat);
+    skyMesh.name = 'ShellExteriorSky';
+    skyMesh.position.set(D.LEFT_WALL_X - 750, midY + 120, D.WIN_CENTER_Z);
+    skyMesh.rotation.y = Math.PI * 0.5;
+    this.group.add(skyMesh);
+
+    // 5. Wall-Corner 2 cm (20 mm) Chamfers + Subtle AO Gradients (prevents dead-black 90° corners)
+    const ch = D.CHAMFER;
+    // Vertical left-back wall corner fillet
+    const vCorner = this._addBox(
+      'CornerChamfer_LeftBack',
+      ch * 1.414,
+      D.WALL_H,
+      ch * 1.414,
+      D.LEFT_WALL_X + ch * 0.35,
+      midY,
+      D.BACK_WALL_Z + ch * 0.35,
+      this.wallMat,
+      { castShadow: false, receiveShadow: true }
+    );
+    vCorner.rotation.y = Math.PI * 0.25;
+
+    // Floor-to-back-wall 2 cm cove/chamfer
+    const bFloorCorner = this._addBox(
+      'CornerChamfer_BackFloor',
+      D.BACK_WALL_W,
+      ch * 1.414,
+      ch * 1.414,
+      backXCenter,
+      floorY + ch * 0.35,
+      D.BACK_WALL_Z + ch * 0.35,
+      this.wallMat,
+      { castShadow: false, receiveShadow: true }
+    );
+    bFloorCorner.rotation.x = Math.PI * 0.25;
+
+    // Floor-to-left-wall 2 cm cove/chamfer
+    const lFloorCorner = this._addBox(
+      'CornerChamfer_LeftFloor',
+      ch * 1.414,
+      ch * 1.414,
+      D.LEFT_WALL_D,
+      D.LEFT_WALL_X + ch * 0.35,
+      floorY + ch * 0.35,
+      floorZCenter,
+      this.wallMat,
+      { castShadow: false, receiveShadow: true }
+    );
+    lFloorCorner.rotation.z = Math.PI * 0.25;
+
+    // Subtle Corner AO Gradient Strips
+    const cornerTex = getCornerAOTexture();
+    const aoMat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        map: cornerTex,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+      })
+    );
+
+    const backFloorAo = new THREE.Mesh(this._trackGeo(new THREE.PlaneGeometry(D.BACK_WALL_W, 180)), aoMat);
+    backFloorAo.position.set(backXCenter, floorY + 90, D.BACK_WALL_Z + 12);
+    this.group.add(backFloorAo);
+
+    const leftBackAo = new THREE.Mesh(this._trackGeo(new THREE.PlaneGeometry(180, D.WALL_H)), aoMat);
+    leftBackAo.position.set(D.LEFT_WALL_X + 90, midY, D.BACK_WALL_Z + 12);
+    leftBackAo.rotation.z = -Math.PI * 0.5;
+    this.group.add(leftBackAo);
+
+    const leftFloorAo = new THREE.Mesh(this._trackGeo(new THREE.PlaneGeometry(D.LEFT_WALL_D, 180)), aoMat);
+    leftFloorAo.position.set(D.LEFT_WALL_X + 12, floorY + 90, floorZCenter);
+    leftFloorAo.rotation.y = Math.PI * 0.5;
+    this.group.add(leftFloorAo);
+
+    // 6. Minimal Architectural Concrete Plinth grounding specimen at y = 0 (40×40×72 cm)
+    // Ensures specimen never floats in STEP 1 prior to STEP 5 desk/tabletop props.
+    this._addBox(
+      'ShellSpecimenPlinth',
+      400,
+      720,
+      400,
+      0,
+      floorY + 360,
+      0,
+      this.plinthMat,
+      { castShadow: true, receiveShadow: true }
+    );
+  }
+
+  applyScenePalette(sceneId = 'concrete', hours = 13.0) {
+    const p = SHELL_SCENE_PALETTES[sceneId] || SHELL_SCENE_PALETTES.concrete;
+    this.wallMat.color.set(p.wall);
+    this.floorMat.color.set(p.floor);
+    this.plinthMat.color.set(p.plinth);
+
+    const isNight = hours >= 20.5 || hours <= 5.2 || sceneId === 'museum';
+    const isDusk = !isNight && (hours >= 17.2 || hours <= 7.5);
+    if (!this._skyTexture) {
+      this.skyMat.color.set(isNight ? '#161D28' : isDusk ? '#F2C69C' : p.sky);
+    } else {
+      this.skyMat.color.set(isNight ? '#607088' : '#FFFFFF');
+    }
+    return p;
+  }
+
+  dispose() {
+    this._geometries.forEach((g) => g.dispose());
+    this._geometries = [];
+    this._materials.forEach((m) => m.dispose());
+    this._materials = [];
+  }
+}
