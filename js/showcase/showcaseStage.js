@@ -47,6 +47,7 @@ import { DaylightController } from './lighting/DaylightController.js';
 import { MaterialManager } from './materials/MaterialManager.js';
 import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
 import { RoomShell, SHELL_DIMS } from './environment/RoomShell.js';
+import { ScaleProps } from './environment/ScaleProps.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -280,12 +281,24 @@ export class ShowcaseStage {
     this._skyCanvas = createDynamicSkyCanvas();
 
     // STEP 1–4: Architectural Room Shell (600×500×320 cm, cross-mullion window, contact AO, full PBR maps)
+    const maxAniso = this.renderer?.capabilities?.getMaxAnisotropy?.() || 4;
     this.roomShell = new RoomShell({
       skyTexture: this._skyCanvas.texture,
       isMobile: this.isMobile,
-      maxAnisotropy: this.renderer?.capabilities?.getMaxAnisotropy?.() || 4,
+      maxAnisotropy: maxAniso,
     });
     this.envGroup.add(this.roomShell.group);
+
+    // STEP 5: Calibrated Scale Reference Props (120×60×3 cm desk + legs, 3 books, ceramic mug,
+    // 50×70 cm framed botanical line-art print, window-sill silhouette plant, metal watering can)
+    this.scaleProps = new ScaleProps({
+      roomShell: this.roomShell,
+      maxAnisotropy: maxAniso,
+    });
+    this.envGroup.add(this.scaleProps.group);
+    this.roomShell.setPlinthVisible(false);
+    this.scaleProps.applySceneMode(this.state.sceneId);
+
     this._heroContactInner = this.roomShell.specimenContactInner;
     this._heroContactOuter = this.roomShell.specimenContactOuter;
 
@@ -964,6 +977,8 @@ export class ShowcaseStage {
     this.state.sceneId = cfg.id;
 
     const pal = this.roomShell?.applyScenePalette(cfg.id, this.state.timeHours);
+    this.roomShell?.setPlinthVisible(cfg.id === 'museum');
+    this.scaleProps?.applySceneMode(cfg.id);
     const bgHex = pal?.bg || cfg.bgHex;
     this.scene.background.set(bgHex);
     if (this.scene.fog) this.scene.fog.color.set(bgHex);
@@ -1472,6 +1487,7 @@ export class ShowcaseStage {
     this.postProcessing?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
+    this.scaleProps?.dispose();
     this.roomShell?.dispose();
     this.interiorEnhancer?.dispose();
     this.materialManager?.dispose();

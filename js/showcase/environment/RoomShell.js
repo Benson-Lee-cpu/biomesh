@@ -424,9 +424,9 @@ export class RoomShell {
     leftFloorAo.rotation.y = Math.PI * 0.5;
     this.group.add(leftFloorAo);
 
-    // 6. Minimal Architectural Concrete Plinth grounding specimen at y = 0 (40×40×72 cm)
-    // Ensures specimen never floats in STEP 1–4 prior to STEP 5 desk/tabletop props.
-    this._addBox(
+    // 6. Monolithic Gallery Plinth (40×40×72 cm) — active in dark gallery `museum` mode
+    // (concrete/oak/walnut use STEP 5's 120×60×3 cm desk with r=2 cm, H=72 cm cylindrical legs)
+    this.plinthMesh = this._addBox(
       'ShellSpecimenPlinth',
       400,
       720,
@@ -535,9 +535,9 @@ export class RoomShell {
     this.specimenContactInner = this.addContactDisc('ContactAO_SpecimenInner', 0, 0, 86, 0.54, 0.65);
     this.specimenContactOuter = this.addContactDisc('ContactAO_SpecimenOuter', 0, 0, 154, 0.36, 0.42);
 
-    // 2. Concrete Plinth (400×400 mm) -> Concrete Floor Contact AO (y = -720)
-    this.addRectContact('ContactAO_PlinthFloorInner', 0, 0, 560, 560, 0.52, floorY + 1.0);
-    this.addRectContact('ContactAO_PlinthFloorOuter', 0, 0, 780, 780, 0.36, floorY + 0.6);
+    // 2. Monolithic Plinth (400×400 mm) -> Floor Contact AO (shown only when plinthMesh is active)
+    this.plinthFloorAoInner = this.addRectContact('ContactAO_PlinthFloorInner', 0, 0, 560, 560, 0.52, floorY + 1.0);
+    this.plinthFloorAoOuter = this.addRectContact('ContactAO_PlinthFloorOuter', 0, 0, 780, 780, 0.36, floorY + 0.6);
 
     // 3. Floor-side Architectural Wall-Seam AO Strips (complements STEP 1 wall-side strips)
     const cornerTex = getCornerAOTexture();
@@ -609,6 +609,13 @@ export class RoomShell {
     sillUnderAo.rotation.set(0, Math.PI * 0.5, Math.PI);
     sillUnderAo.renderOrder = 1;
     this.group.add(sillUnderAo);
+  }
+
+  setPlinthVisible(visible) {
+    const v = !!visible;
+    if (this.plinthMesh) this.plinthMesh.visible = v;
+    if (this.plinthFloorAoInner) this.plinthFloorAoInner.visible = v;
+    if (this.plinthFloorAoOuter) this.plinthFloorAoOuter.visible = v;
   }
 
   applyScenePalette(sceneId = 'concrete', hours = 13.0) {
