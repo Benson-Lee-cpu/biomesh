@@ -48,6 +48,7 @@ import { MaterialManager } from './materials/MaterialManager.js';
 import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
 import { RoomShell, SHELL_DIMS } from './environment/RoomShell.js';
 import { ScaleProps } from './environment/ScaleProps.js';
+import { AtmosphereSystem } from './environment/AtmosphereSystem.js';
 
 const _plantGltfLoader = new GLTFLoader();
 const _plantGlbCache = new Map();
@@ -81,6 +82,7 @@ export class ShowcaseStage {
       sceneId: initialState.sceneId || 'oak',
       qualityMode: initialState.qualityMode || (this.isMobile ? 'performance' : 'balanced'),
       debugProfiler: !!initialState.debugProfiler,
+      atmosphereEnabled: initialState.atmosphereEnabled ?? true,
       timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
       phosphorGlow: false,
       ventilation: false,
@@ -184,7 +186,6 @@ export class ShowcaseStage {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#232522');
-    this.scene.fog = new THREE.FogExp2('#232522', 0.00038);
 
     // STEP 1 Spec Camera: FOV 40°, ~260cm from column, height 150cm above floor (FLOOR_Y=-720 -> y=+780), pitch -5°
     this.camera = new THREE.PerspectiveCamera(40, 16 / 10, 10, 14000);
@@ -221,6 +222,12 @@ export class ShowcaseStage {
     });
     this._buildEnvironment();
     this._buildLighting();
+    this.atmosphere = new AtmosphereSystem({
+      scene: this.scene,
+      isMobile: this.isMobile,
+      prefersReducedMotion: this.prefersReducedMotion,
+    });
+    this.atmosphere.setEnabled(this.state.atmosphereEnabled);
     this.shadowController = new ShadowController({
       renderer: this.renderer,
       sunLight: this.sunLight,
@@ -981,7 +988,6 @@ export class ShowcaseStage {
     this.scaleProps?.applySceneMode(cfg.id);
     const bgHex = pal?.bg || cfg.bgHex;
     this.scene.background.set(bgHex);
-    if (this.scene.fog) this.scene.fog.color.set(bgHex);
     this.hemiLight.color.set(cfg.ambientTint);
 
     if (syncDefaultTime) {
@@ -1027,7 +1033,26 @@ export class ShowcaseStage {
     });
 
     this.roomShell?.applyScenePalette(this.state.sceneId, h);
+    this.atmosphere?.updateLighting({
+      hours: h,
+      sceneId: this.state.sceneId,
+      lightId: this.state.lightId,
+      sunLight: this.sunLight,
+      dpr: this.renderer?.getPixelRatio?.() || 1,
+    });
     this._syncPlantEveningSheen(h);
+  }
+
+  setAtmosphereEnabled(enabled) {
+    this.state.atmosphereEnabled = !!enabled;
+    this.atmosphere?.setEnabled(this.state.atmosphereEnabled);
+    this.atmosphere?.updateLighting({
+      hours: this.state.timeHours,
+      sceneId: this.state.sceneId,
+      lightId: this.state.lightId,
+      sunLight: this.sunLight,
+      dpr: this.renderer?.getPixelRatio?.() || 1,
+    });
   }
 
   setPhosphorGlow(enabled) {
@@ -1435,6 +1460,7 @@ export class ShowcaseStage {
       }
 
       // 5b. Signature Acid-Lime Base Pixel Disintegration Particles (respects prefers-reduced-motion)
+      this.atmosphere?.update(elapsed);
       if (this._baseLimePoints && !this.prefersReducedMotion) {
         const bpAttr = this._baseLimePoints.geometry.attributes.position;
         const baseR = Math.max(44, Math.min(68, this.substrateSizeMm.x * 0.54));
@@ -1487,6 +1513,7 @@ export class ShowcaseStage {
     this.postProcessing?.dispose();
     this.daylightController?.dispose();
     this.envManager?.dispose();
+    this.atmosphere?.dispose();
     this.scaleProps?.dispose();
     this.roomShell?.dispose();
     this.interiorEnhancer?.dispose();

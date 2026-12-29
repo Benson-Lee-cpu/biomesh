@@ -117,11 +117,11 @@ export class DaylightController {
       sunLight.target.position.set(200, -140 - t * 80, -980);
       sunColor.lerpColors(new THREE.Color('#FFB882'), new THREE.Color('#FFE3C0'), t);
       sunIntensity = 2.4 + t * 0.65;
-      hemiIntensity = 0.38 + t * 0.10;
-      bounceIntensity = 0.16;
-      envIntensity = 0.46 + t * 0.10;
-      exposure = 1.06;
-      specimenSpotIntensity = 180;
+      hemiIntensity = 0.20 + t * 0.06;
+      bounceIntensity = 0.12;
+      envIntensity = 0.28 + t * 0.08;
+      exposure = 1.05;
+      specimenSpotIntensity = 240;
       shadowSoftness = 1.1;
     } else if (isDay) {
       // 08:30 – 17:00 Daylight (incl. 13:00 benchmark): high crisp warm-white window sun
@@ -130,13 +130,14 @@ export class DaylightController {
       sunLight.position.set(-3800, 1620 + arc * 530, 800 + t * 240);
       sunLight.target.position.set(200, -280, -950);
       // Warm #FFE3C0 base transitioning cleanly toward crisp warm-white #FFECD6 at 13:00
+      // Deep shadow contrast (Afterlight style) so volumetric sunbeam & window shadows read cleanly
       sunColor.lerpColors(new THREE.Color('#FFE3C0'), new THREE.Color('#FFF0DC'), arc);
-      sunIntensity = 3.4 + arc * 0.45;
-      hemiIntensity = 0.58 + arc * 0.08;
-      bounceIntensity = 0.24 + arc * 0.05;
-      envIntensity = 0.66 + arc * 0.08;
-      exposure = 1.10;
-      specimenSpotIntensity = 280;
+      sunIntensity = 3.1 + arc * 0.45;
+      hemiIntensity = 0.20 + arc * 0.05;
+      bounceIntensity = 0.12 + arc * 0.04;
+      envIntensity = 0.30 + arc * 0.05;
+      exposure = 1.05;
+      specimenSpotIntensity = 340;
       shadowSoftness = 1.0;
     } else if (isDusk) {
       // 17:00 – 20:30 Golden Hour / 19:00 Dusk: low warm orange slant + interior light warming up
@@ -145,11 +146,11 @@ export class DaylightController {
       sunLight.target.position.set(200, -140, -950);
       sunColor.lerpColors(new THREE.Color('#FFD2A2'), new THREE.Color('#FF8C46'), Math.min(1, t * 1.15));
       sunIntensity = Math.max(0.55, 2.75 * (1 - t * 0.72));
-      hemiIntensity = 0.40 - t * 0.12;
-      bounceIntensity = 0.14;
-      envIntensity = 0.46 - t * 0.16;
-      exposure = 1.10;
-      specimenSpotIntensity = 195 + t * 45;
+      hemiIntensity = 0.24 - t * 0.08;
+      bounceIntensity = 0.10;
+      envIntensity = 0.32 - t * 0.12;
+      exposure = 1.08;
+      specimenSpotIntensity = 240 + t * 45;
       nightInteriorIntensity = Math.max(0, (t - 0.35) * 900);
       shadowSoftness = 1.15;
     } else {

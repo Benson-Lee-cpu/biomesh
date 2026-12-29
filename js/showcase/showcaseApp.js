@@ -191,6 +191,7 @@ export function initShowcaseApp(studioBridge) {
     textureId: params.get('tex') || 'camphor',
     qualityMode: params.get('quality') || (window.innerWidth < 768 ? 'performance' : 'balanced'),
     debugProfiler: params.get('debug') === '1' || params.get('debug') === 'true',
+    atmosphereEnabled: params.get('atmosphere') !== '0',
     timeHours: params.has('time') ? Math.max(0, Math.min(24, Number(params.get('time')) || 16.5)) : 16.5,
   };
 
@@ -288,6 +289,7 @@ export function initShowcaseApp(studioBridge) {
     sceneId: appState.sceneId,
     qualityMode: appState.qualityMode,
     debugProfiler: appState.debugProfiler,
+    atmosphereEnabled: appState.atmosphereEnabled,
     timeHours: appState.timeHours,
   });
 
