@@ -2,22 +2,14 @@
  * Copyright (c) 2026 Bio Mesh × BumpMesh Rebuild Contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  *
- * Bio Mesh × BumpMesh Dual-Mode Exhibition Orchestrator (`showcaseApp.js`)
- * -----------------------------------------------------------------------
- * Connects:
- *  - Floating Glassmorphism Dual-Mode Navigation (`Showcase` ↔ `BumpMesh Studio`)
- *  - URL Query State Restoration & Shareable Deep Links (`?plant=...&model=...&tex=...&scene=...&time=...`)
- *  - Highlight A: 3-Step Plant-to-Substrate Configurator + Ecological Compatibility Gauges
- *  - Highlight B: 24h Circadian Shadow Play + Phosphorescent Nightlight Concept Preview
- *  - Highlight C: Watering Percolation + Bottom Chimney Ventilation + Web Audio Synthesizer
- *  - Highlight D: Cross-Section Cutaway + 3D Hotspots + Exploded View + Surface Macro Loupe
- *  - Highlight E: 1080×1920 / 1600×1000 Recipe Poster Modal + Offline QR + 1-Click Studio Handoff + 45s Attract Mode
- *  - Highlight F: Physical Coffee Mug Scale Prop + High-Res Viewport Capture + Local .3mf/.stl Drag & Drop
- *  - Section 五: 5 Scrollytelling Scientific & Ideation Chapters + Bilingual (`zh-TW` / `en`) Live Switching
+ * Bio Mesh 3-Step Lab-HUD Showcase Orchestrator (`showcaseApp.js`)
+ * ----------------------------------------------------------------
+ * Direction 2: 3-Step Wizard (PLANT -> SURFACE -> SCENE -> RECIPE)
+ * Aesthetic: Near-black lab (#0A0C0A) + acid-lime HUD (#B4FF39) + 1px olive rules
+ * Preserves full URL state sync, Studio handoff, and zero-emoji academic honesty.
  */
 
 import {
-  CMF_MATERIALS,
   MODELS_MANIFEST,
   BIOMIMETIC_TEXTURES,
   PLANTS_MANIFEST,
@@ -25,7 +17,6 @@ import {
   WATER_HABIT_OPTIONS,
   SCENES_MANIFEST,
   IDEATION_SLOTS,
-  PHOTO_SLOTS,
   computeEcologicalRecommendation,
 } from '../data/assetsManifest.js';
 import { getLang, setLang, onLangChange } from '../i18n.js';
@@ -33,141 +24,110 @@ import { forceViewerResize } from '../viewer.js';
 import { soundEngine } from './soundEngine.js';
 import { getBiomimeticTextureSet } from './proceduralAssets.js';
 import { ShowcaseStage } from './showcaseStage.js';
-import { renderRecipePoster } from './recipePoster.js';
-import {
-  renderIdeationVisual,
-  renderPhotoSlot,
-  renderPullOffTestRigSvg,
-  initBeforeAfterComparison,
-} from './scrollyIllustrations.js';
 
 const UI_COPY = {
   'zh-TW': {
-    navShowcase: 'Bio Mesh 展場體驗',
-    navStudio: '開啟 Studio 編輯器',
-    jumpDemo: '生態劇場',
-    jumpOrigin: '靈感起源',
-    jumpIdeation: '6 步演進',
-    jumpResearch: '國科會研究',
-    jumpTool: '工具誕生',
-    jumpEditions: '雙版規格',
-    attractBadge: '展場待機環繞中（點擊任意處接手互動）',
-    heroKicker: 'NSTC BIOMIMETIC EPIPHYTIC SUBSTRATE · 桌上附生微生態設計展',
-    heroTitle: '現場打造屬於你植物的桌上生態空間',
-    heroSubtitle: '結合仙人掌骨維管束孔隙、樹皮微結構逆向工程與多材料 3D 列印呼吸晶格',
-    step1Title: 'STEP 1 · 附生植物與日常環境',
-    step2Title: 'STEP 2 · 日常光線與灌溉計畫',
-    step3Title: 'STEP 2 · 桌上空間與光影情境',
-    stepSubstrateTitle: 'STEP 3 · 基質模型與表面仿生紋理',
-    lightEnvLabel: '光線環境（即時套用至 3D 光影）',
-    waterPlanLabel: '灌溉計畫（影響照護建議與評分）',
-    waterNowBtn: '💧 立即模擬一次澆水',
-    viewToolsBtn: '檢視工具',
-    qualityModeTitle: '渲染品質模式',
-    applyRecBtn: '套用建議配置',
-    lockManualLabel: '🔒 已鎖定手動選擇',
-    modelSelectTitle: '基質模型切換（含本機實測仙人掌骨 .3mf）',
-    texSelectTitle: '表面仿生微結構（可帶入 Studio 位移匯出）',
-    dropLocalBtn: '📂 拖放或載入本機 .3mf / .stl / .glb 實測模型',
-    preserveColorLbl: '保留 3MF 內嵌多材質原色',
-    gaugeTitle: '生態適配度儀表',
-    gaugeDisclaimer: '設計概念估算／示意模擬',
-    gaugeAeration: '通氣排濕性',
-    gaugeMoisture: '親水鎖水性',
-    gaugeGrip: '根毛機械抓附',
-    careRhythmLabel: '概念估算照護節奏',
+    heroTitle: '附生微生態立體植柱',
+    heroSubtitle: '三步驟配置植物、單一仿生表面與光影情境，即時檢視 3D 結構並帶走實驗室配方。',
+    gestureHint: 'DRAG TO ROTATE',
+    waterBtn: 'WATER',
+    ventBtn: 'AIRFLOW',
+    snapshotBtn: 'EXPORT PNG',
+    advBtn: 'ADV',
+    hotspotsBtn: '內部結構標註',
+    scalePropBtn: '比例尺參考物',
+    cutawayLabel: 'CUTAWAY',
+    explodeLabel: 'EXPLODE',
+    step1Heading: '選擇附生植物',
+    step2Heading: '選擇表面材質',
+    step3Heading: '選擇場景與光線',
+    step4Heading: '實驗室配方卡',
+    singleMatNote: '整根柱體使用單一材質表面。',
+    nextBtn: 'NEXT',
+    backBtn: 'BACK',
+    finishBtn: 'RECIPE',
+    resetBtn: '重新配置',
+    handoffBtn: '帶入 STUDIO 匯出可列印 3D 檔',
+    copyUrlBtn: '複製分享連結',
+    copiedBtn: '已複製分享連結',
+    estLabel: '概念估算',
     careDaysTpl: '約每 {min}–{max} 天澆透一次',
-    circadianTitle: '24H 晝夜孔隙光影劇場',
-    phosphorLabel: '微光夜燈概念預覽（無頻閃低光害延伸）',
-    waterBtn: '💧 立即模擬澆水',
-    ventBtn: '🌬️ 底部煙囪對流',
-    cutawayLabel: '建築剖面切片',
-    explodeLabel: '分區爆炸視圖',
-    hotspotsBtn: '📍 內部結構標註',
-    loupeBtn: '🔍 微距放大鏡',
-    scalePropBtn: '☕ 實體比例尺參考物',
-    snapshotBtn: '📸 高解析截圖',
-    posterBtn: '✦ 生成專屬桌上生態配方卡',
-    handoffBtn: '◈ 以此配置建立列印模型（帶入 Studio）',
-    collapsePanelBtn: '收合面板',
-    expandPanelBtn: '展開設定',
-    touchGuardLocked: '👆 點擊啟用 3D 旋轉（目前為順暢捲動瀏覽模式）',
-    touchGuardActive: '🔒 3D 觸控互動中（點擊鎖定以捲動頁面）',
   },
   en: {
-    navShowcase: 'Bio Mesh Showcase',
-    navStudio: 'Open Studio Editor',
-    jumpDemo: 'Live Demo',
-    jumpOrigin: 'Origins',
-    jumpIdeation: '6-Step Ideation',
-    jumpResearch: 'NSTC Science',
-    jumpTool: 'Why BumpMesh',
-    jumpEditions: 'Editions',
-    attractBadge: 'Attract Mode — Touch anywhere to interact',
-    heroKicker: 'NSTC BIOMIMETIC EPIPHYTIC SUBSTRATE · INDUSTRIAL DESIGN SHOWCASE',
-    heroTitle: 'Craft Your Plant’s Living Desktop Micro-Ecology',
-    heroSubtitle: 'Cholla skeleton macropores, reverse-engineered bark micro-relief & multi-material TPMS breathing lattices',
-    step1Title: 'STEP 1 · Epiphyte & Daily Care',
-    step2Title: 'STEP 2 · Light & Irrigation Plan',
-    step3Title: 'STEP 2 · Desktop Scene & Lighting',
-    stepSubstrateTitle: 'STEP 3 · Substrate Model & Bark Relief',
-    lightEnvLabel: 'Light Environment (Drives Live 3D Lighting)',
-    waterPlanLabel: 'Irrigation Plan (Care Advice & Score Only)',
-    waterNowBtn: '💧 Simulate Watering Now',
-    viewToolsBtn: 'View Tools',
-    qualityModeTitle: 'Render Quality Mode',
-    applyRecBtn: 'Apply Suggestion',
-    lockManualLabel: '🔒 Manual Selection Locked',
-    modelSelectTitle: 'Substrate Edition & Real Cholla Scan (.3mf)',
-    texSelectTitle: 'Biomimetic Micro-Relief (Studio-Ready)',
-    dropLocalBtn: '📂 Drop or Browse Local .3mf / .stl / .glb Specimen',
-    preserveColorLbl: 'Preserve Embedded 3MF Filament Colors',
-    gaugeTitle: 'Ecological Compatibility',
-    gaugeDisclaimer: 'Design Concept Estimation / Simulation',
-    gaugeAeration: '360° Aeration',
-    gaugeMoisture: 'Hydrophilic Buffer',
-    gaugeGrip: 'Root Interlock',
-    careRhythmLabel: 'Est. Watering Rhythm',
+    heroTitle: 'Biomimetic Epiphyte Column',
+    heroSubtitle: 'Configure plant, single-material surface relief, and lighting in 3 steps, then hand off to Studio.',
+    gestureHint: 'DRAG TO ROTATE',
+    waterBtn: 'WATER',
+    ventBtn: 'AIRFLOW',
+    snapshotBtn: 'EXPORT PNG',
+    advBtn: 'ADV',
+    hotspotsBtn: 'Internal Hotspots',
+    scalePropBtn: 'Scale Reference',
+    cutawayLabel: 'CUTAWAY',
+    explodeLabel: 'EXPLODE',
+    step1Heading: 'Select Epiphytic Plant',
+    step2Heading: 'Select Surface Material',
+    step3Heading: 'Select Scene & Light',
+    step4Heading: 'Specimen Recipe',
+    singleMatNote: 'Single-material surface applied across the entire column.',
+    nextBtn: 'NEXT',
+    backBtn: 'BACK',
+    finishBtn: 'RECIPE',
+    resetBtn: 'START OVER',
+    handoffBtn: 'OPEN IN STUDIO & EXPORT 3D',
+    copyUrlBtn: 'COPY SHARE LINK',
+    copiedBtn: 'LINK COPIED',
+    estLabel: 'CONCEPT EST.',
     careDaysTpl: 'Soak every ~{min}–{max} days',
-    circadianTitle: '24H Circadian Pore Shadow Theater',
-    phosphorLabel: 'Phosphorescent Glow Accent (Low-LUX Concept)',
-    waterBtn: '💧 Simulate Watering',
-    ventBtn: '🌬️ Chimney Convection',
-    cutawayLabel: 'Cross-Section Cut',
-    explodeLabel: 'Exploded View',
-    hotspotsBtn: '📍 3D Hotspots',
-    loupeBtn: '🔍 Biomimetic Loupe',
-    scalePropBtn: '☕ Mug & Scale Prop',
-    snapshotBtn: '📸 HD Capture',
-    posterBtn: '✦ Generate My Ecological Recipe Card',
-    handoffBtn: '◈ Build Printable Model in Studio',
-    collapsePanelBtn: 'Hide Panel',
-    expandPanelBtn: 'Open Panel',
-    touchGuardLocked: '👆 Tap to Unlock 3D Orbit (Page Scroll Active)',
-    touchGuardActive: '🔒 3D Orbit Active (Tap to Resume Page Scroll)',
   },
+};
+
+const TEX_CODES = {
+  frogskin: 'FROGSKIN',
+  camphor: 'CAMPHOR',
+  cholla: 'CHOLLA',
+  treefern: 'TREEFERN',
+};
+
+const SCENE_CODES = {
+  oak: 'OAK DESK',
+  concrete: 'CONCRETE',
+  walnut: 'WALNUT',
+  museum: 'SPOTLIGHT',
+};
+
+const LIGHT_SHORT = {
+  bright: { 'zh-TW': '強散光', en: 'BRIGHT' },
+  ambient: { 'zh-TW': '室內漫射', en: 'AMBIENT' },
+  growlight: { 'zh-TW': '補光燈', en: 'GROW LIGHT' },
+};
+
+const WATER_SHORT = {
+  low: { 'zh-TW': '低頻', en: 'LOW' },
+  weekly: { 'zh-TW': '每週', en: 'WEEKLY' },
+  humid: { 'zh-TW': '高濕噴霧', en: 'MIST' },
 };
 
 const HOTSPOT_DEFS = {
   pa6: {
-    'zh-TW': ['01 · PA6-CF 抗懸垂高抓附冠部', '高剛性抵抗鹿角蕨懸垂力矩，粗糙微裂紋供初期氣生根機械互鎖'],
-    en: ['01 · PA6-CF High-Stiffness Anchor Crown', 'Resists overhanging frond torque; high roughness for root interlocking'],
+    'zh-TW': ['01 · 冠部錨定區', '抵抗附生植物懸垂力矩，粗糙微裂紋供初期氣生根機械互鎖'],
+    en: ['01 · Upper Anchor Zone', 'Resists overhanging frond torque with micro-roughness for root interlocking'],
   },
   gyroid: {
-    'zh-TW': ['02 · TPMS Gyroid 三週期極小曲面', '三維連續免支撐氣水通道，引導底部冷空氣上升排走悶濕'],
-    en: ['02 · TPMS Gyroid Minimal Surface', 'Self-supporting 3D continuous chimney channels preventing root rot'],
+    'zh-TW': ['02 · TPMS Gyroid 通道', '三維連續免支撐氣水通道，引導底部冷空氣上升排濕'],
+    en: ['02 · TPMS Gyroid Channels', 'Self-supporting 3D continuous airflow network preventing root rot'],
   },
   mineral: {
-    'zh-TW': ['03 · 礦物排水核心 Mineral Core', '中央可填裝輕石／赤玉土顆粒，穩定重心並加速垂直排流'],
-    en: ['03 · Mineral Drainage Core', 'Central pumice/mineral core lowers center of gravity & speeds percolation'],
+    'zh-TW': ['03 · 礦物排水核心', '中央填裝輕石顆粒以降低重心並加速垂直排流'],
+    en: ['03 · Mineral Drainage Core', 'Central pumice ballast lowers center of gravity and speeds drainage'],
   },
   plawood: {
-    'zh-TW': ['04 · PLA-Wood 親水微孔緩衝區', '木質纖維降低水接觸角（Kariž 2018），延長根區微濕緩衝'],
-    en: ['04 · PLA-Wood Hydrophilic Buffer', 'Wood fibers lower water contact angle (Kariž 2018) for gentle humidity'],
+    'zh-TW': ['04 · 親水微孔緩衝', '木質纖維降低水接觸角（Kariž 2018），延長根區微濕緩衝'],
+    en: ['04 · Hydrophilic Micro-Buffer', 'Wood fibers lower water contact angle (Kariž 2018) for humidity buffering'],
   },
   drainage: {
-    'zh-TW': ['05 · 微孔濾水出水 × 可拆集水盤', '多餘水分滴入底部集水盤，保持室內書桌潔淨零外溢'],
-    en: ['05 · Micro-Perforated Outlet & Catch Tray', 'Excess water collects cleanly inside the detachable desktop tray'],
+    'zh-TW': ['05 · 微孔濾水與集水盤', '多餘水分滴入底部集水盤，保持室內桌面潔淨'],
+    en: ['05 · Micro-Outlet & Catch Tray', 'Excess water collects inside the detachable desktop tray'],
   },
 };
 
@@ -177,56 +137,81 @@ function formatTimeClock(hours) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+function qualitativeLevel(score, isEn) {
+  if (score >= 88) return isEn ? 'HIGH' : '高';
+  if (score >= 76) return isEn ? 'MEDIUM' : '中';
+  return isEn ? 'LOW' : '低';
+}
+
+function generateSpecimenId(plantId, texId, sceneId) {
+  const p = (PLANTS_MANIFEST.findIndex((x) => x.id === plantId) + 1) || 1;
+  const t = (BIOMIMETIC_TEXTURES.findIndex((x) => x.id === texId) + 1) || 1;
+  const s = (SCENES_MANIFEST.findIndex((x) => x.id === sceneId) + 1) || 1;
+  const num = String(p * 100 + t * 10 + s).padStart(3, '0');
+  return `BM-2026-${num}`;
+}
+
+function renderSvgBarcode(seedText) {
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const bars = [];
+  let x = 0;
+  for (let i = 0; i < 36; i++) {
+    const bit = ((hash >>> (i % 24)) + i * 7) & 3;
+    const w = bit === 0 ? 1.5 : bit === 1 ? 3 : 2;
+    if (i % 2 === 0) {
+      bars.push(`<rect x="${x}" y="0" width="${w}" height="24" fill="currentColor" />`);
+    }
+    x += w + 1.5;
+  }
+  return `<svg class="bm-barcode" viewBox="0 0 ${Math.ceil(x)} 24" preserveAspectRatio="none" aria-hidden="true">${bars.join('')}</svg>`;
+}
+
 export function initShowcaseApp(studioBridge) {
   const showcaseRoot = document.getElementById('showcase-app');
   const canvas = document.getElementById('showcase-canvas');
   if (!showcaseRoot || !canvas) return null;
 
-  // App state (restorable from URL query parameters!)
   const params = new URLSearchParams(window.location.search);
   const initialMode =
     params.get('mode') === 'studio' || params.has('url') ? 'studio' : 'showcase';
 
+  // Single-material column (`mono-ed`) is the default product unless URL explicitly overrides `model`
   const appState = {
     mode: initialMode,
+    step: 1, // 1=PLANT, 2=SURFACE, 3=SCENE, 4=RECIPE
     plantId: params.get('plant') || 'platycerium',
     lightId: params.get('light') || 'bright',
     waterId: params.get('water') || 'weekly',
     sceneId: params.get('scene') || 'oak',
-    modelId: params.get('model') || 'multi-ed',
+    modelId: params.get('model') || 'mono-ed',
     textureId: params.get('tex') || 'camphor',
     qualityMode: params.get('quality') || (window.innerWidth < 768 ? 'performance' : 'balanced'),
     debugProfiler: params.get('debug') === '1' || params.get('debug') === 'true',
     timeHours: params.has('time') ? Math.max(0, Math.min(24, Number(params.get('time')) || 16.5)) : 16.5,
-    userOverrodeModel: params.has('model'),
-    userOverrodeTex: params.has('tex'),
-    loupeEnabled: false,
-    panelCollapsed: false,
-    posterOrientation: 'story',
-    mountingStep: 1,
-    mobileOrbitUnlocked: window.innerWidth >= 768,
   };
 
-  // Validate IDs against manifest
   if (!PLANTS_MANIFEST.some((p) => p.id === appState.plantId)) appState.plantId = 'platycerium';
   if (!LIGHT_OPTIONS.some((l) => l.id === appState.lightId)) appState.lightId = 'bright';
   if (!WATER_HABIT_OPTIONS.some((w) => w.id === appState.waterId)) appState.waterId = 'weekly';
   if (!SCENES_MANIFEST.some((s) => s.id === appState.sceneId)) appState.sceneId = 'oak';
-  if (!MODELS_MANIFEST.some((m) => m.id === appState.modelId)) appState.modelId = 'multi-ed';
+  if (!MODELS_MANIFEST.some((m) => m.id === appState.modelId)) appState.modelId = 'mono-ed';
   if (!BIOMIMETIC_TEXTURES.some((t) => t.id === appState.textureId)) appState.textureId = 'camphor';
 
   const curLangKey = () => (getLang() === 'en' ? 'en' : 'zh-TW');
   const L = (obj) => (typeof obj === 'string' ? obj : obj?.[curLangKey()] || obj?.['zh-TW'] || '');
   const C = (key) => UI_COPY[curLangKey()][key] || UI_COPY['zh-TW'][key] || key;
 
-  // Build Share URL encoding full live configuration
   function buildShareUrl() {
     const u = new URL(window.location.href.split('?')[0]);
     u.searchParams.set('plant', appState.plantId);
     u.searchParams.set('light', appState.lightId);
     u.searchParams.set('water', appState.waterId);
     u.searchParams.set('scene', appState.sceneId);
-    u.searchParams.set('model', appState.modelId === 'custom-drop' ? 'cholla-scan' : appState.modelId);
+    u.searchParams.set('model', appState.modelId);
     u.searchParams.set('tex', appState.textureId);
     u.searchParams.set('time', appState.timeHours.toFixed(1));
     return u.toString();
@@ -240,35 +225,31 @@ export function initShowcaseApp(studioBridge) {
       u.searchParams.set('plant', appState.plantId);
       u.searchParams.set('light', appState.lightId);
       u.searchParams.set('water', appState.waterId);
-      u.searchParams.set('model', appState.modelId === 'custom-drop' ? 'cholla-scan' : appState.modelId);
+      u.searchParams.set('model', appState.modelId);
       u.searchParams.set('tex', appState.textureId);
       u.searchParams.set('scene', appState.sceneId);
       u.searchParams.set('time', appState.timeHours.toFixed(1));
       window.history.replaceState(null, '', `${u.pathname}?${u.searchParams.toString()}${u.hash}`);
-    } catch { /* file:// fallback safe */ }
+    } catch { /* ignore file:// */ }
   }
 
-  // Instantiate Three.js Stage with URL-resolved initialState (prevents double initial model load!)
-  let latestModelStats = null;
+  const calloutEl = document.getElementById('bm-surface-callout');
+
   const stage = new ShowcaseStage(canvas, {
-    onModelStats: (stats) => {
-      latestModelStats = stats;
-      renderHudStats(stats);
-    },
-    onLoadProgress: ({ active, pct, label, error }) => {
+    onLoadProgress: ({ active, pct, error }) => {
       const overlay = document.getElementById('bm-load-overlay');
       const bar = document.getElementById('bm-load-bar');
       const txt = document.getElementById('bm-load-label');
       if (!overlay) return;
       if (error) {
         overlay.classList.remove('hidden');
-        if (txt) txt.textContent = `⚠ ${error}`;
-        setTimeout(() => overlay.classList.add('hidden'), 3800);
+        if (txt) txt.textContent = `LOAD ERROR: ${error}`;
+        setTimeout(() => overlay.classList.add('hidden'), 3600);
         return;
       }
       overlay.classList.toggle('hidden', !active);
       if (bar) bar.style.width = `${pct || 0}%`;
-      if (txt) txt.textContent = `${label || 'Loading'} · ${pct || 0}%`;
+      if (txt) txt.textContent = `LOADING MESH ${pct || 0}%`;
     },
     onHotspotsUpdate: (pts) => {
       const layer = document.getElementById('bm-hotspots-layer');
@@ -280,16 +261,20 @@ export function initShowcaseApp(studioBridge) {
         el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0)`;
       });
     },
-    onAttractChange: (active) => {
-      const pill = document.getElementById('bm-attract-pill');
-      if (pill) pill.classList.toggle('hidden', !active);
-      const timeSlider = document.getElementById('bm-time-slider');
-      const timeVal = document.getElementById('bm-time-display');
-      if (active && stage) {
-        appState.timeHours = stage.state.timeHours;
-        if (timeSlider) timeSlider.value = String(appState.timeHours);
-        if (timeVal) timeVal.textContent = formatTimeClock(appState.timeHours);
+    onSurfaceAnchor: (pt) => {
+      if (!calloutEl || !pt) return;
+      if (!pt.visible) {
+        calloutEl.style.opacity = '0';
+        return;
       }
+      calloutEl.style.opacity = '1';
+      // Keep callout cleanly clamped inside stage viewport
+      const vp = document.getElementById('bm-stage-viewport');
+      const maxX = Math.max(80, (vp?.clientWidth || 600) - 210);
+      const maxY = Math.max(60, (vp?.clientHeight || 400) - 64);
+      const cx = Math.max(16, Math.min(maxX, pt.x));
+      const cy = Math.max(56, Math.min(maxY, pt.y - 14));
+      calloutEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
     },
     onWebGLError: (err) => {
       const fb = document.getElementById('bm-webgl-fallback');
@@ -306,51 +291,21 @@ export function initShowcaseApp(studioBridge) {
     timeHours: appState.timeHours,
   });
 
-  // Floating Picture-in-Picture (PiP) 3D Stage Dock when user scrolls past Hero into Scrollytelling Chapters!
-  let heroInViewport = true;
-  let pipDismissed = false;
+  // Pause 3D loop when scrolled past hero or in Studio mode (no floating PiP window!)
   const heroSection = document.getElementById('bm-hero-stage');
-  const stageViewportEl = document.getElementById('bm-stage-viewport');
-  const pipRestorePill = document.getElementById('bm-pip-restore-pill');
-
-  function syncPipState() {
-    if (!stageViewportEl) return;
-    const wantPip = appState.mode === 'showcase' && !heroInViewport;
-    stageViewportEl.classList.toggle('is-pip', wantPip);
-    stageViewportEl.classList.toggle('pip-dismissed', wantPip && pipDismissed);
-    if (pipRestorePill) {
-      pipRestorePill.classList.toggle('hidden', !(wantPip && pipDismissed));
-    }
-    // Keep 3D live in PiP unless user explicitly dismissed it or switched to Studio!
-    stage.setPaused(appState.mode !== 'showcase' || (wantPip && pipDismissed));
-    requestAnimationFrame(() => stage.resize());
-  }
-
-  document.getElementById('bm-pip-return')?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-  document.getElementById('bm-pip-hide')?.addEventListener('click', () => {
-    pipDismissed = true;
-    syncPipState();
-  });
-  pipRestorePill?.addEventListener('click', () => {
-    pipDismissed = false;
-    syncPipState();
-  });
-
+  let heroInViewport = true;
   if (heroSection && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         heroInViewport = entries[0]?.isIntersecting ?? true;
-        if (heroInViewport) pipDismissed = false;
-        syncPipState();
+        stage.setPaused(appState.mode !== 'showcase' || !heroInViewport);
       },
-      { threshold: 0.08 }
+      { threshold: 0.05 }
     );
     io.observe(heroSection);
   }
 
-  // ── Mode Switching (Showcase ↔ Studio) ───────────────────────────────────
+  // ── Mode Switching (Showcase <-> Studio) ─────────────────────────────────
   let studioDrawerUserToggled = false;
   function setAppMode(mode) {
     appState.mode = mode === 'studio' ? 'studio' : 'showcase';
@@ -358,7 +313,6 @@ export function initShowcaseApp(studioBridge) {
 
     const showcaseTab = document.getElementById('nav-mode-showcase');
     const studioTab = document.getElementById('nav-mode-studio');
-    const modeSelect = document.getElementById('bm-mode-select');
     const isShowcase = appState.mode === 'showcase';
 
     if (showcaseTab) {
@@ -371,681 +325,413 @@ export function initShowcaseApp(studioBridge) {
       studioTab.setAttribute('aria-selected', String(!isShowcase));
       studioTab.tabIndex = !isShowcase ? 0 : -1;
     }
-    if (modeSelect && modeSelect.value !== appState.mode) {
-      modeSelect.value = appState.mode;
-    }
-    document.getElementById('bm-nav-jumps')?.classList.toggle('hidden', !isShowcase);
 
-    if (appState.mode === 'studio') {
-      // On narrow desktop/tablet viewports (700..1000px), start Studio with settings drawer collapsed so 3D gets 100% room
+    stage.setPaused(!isShowcase || !heroInViewport);
+
+    if (!isShowcase) {
       const studioMain = document.getElementById('studio-main');
       const sidebarToggle = document.getElementById('sidebar-toggle');
       if (studioMain && !studioDrawerUserToggled && window.innerWidth <= 1000 && window.innerWidth >= 700) {
         studioMain.classList.add('sidebar-collapsed');
         sidebarToggle?.setAttribute('aria-expanded', 'false');
       }
-      syncPipState();
       requestAnimationFrame(() => {
         forceViewerResize();
         window.dispatchEvent(new Event('resize'));
       });
     } else {
-      syncPipState();
       requestAnimationFrame(() => stage.resize());
     }
-    soundEngine.playUiTick(appState.mode === 'studio' ? 480 : 390);
   }
 
-  function buildRecommendationReason(idealRec) {
+  // ── Signature 01 Surface Callout Sync ────────────────────────────────────
+  function syncSurfaceCallout() {
+    const tex = BIOMIMETIC_TEXTURES.find((t) => t.id === appState.textureId) || BIOMIMETIC_TEXTURES[0];
+    const codeEl = document.getElementById('bm-callout-code');
+    const nameEl = document.getElementById('bm-callout-name');
+    if (codeEl) codeEl.textContent = TEX_CODES[tex.id] || tex.id.toUpperCase();
+    if (nameEl) nameEl.textContent = L(tex.name);
+
+    const idEl = document.getElementById('bm-hud-id');
+    if (idEl) idEl.textContent = generateSpecimenId(appState.plantId, appState.textureId, appState.sceneId);
+  }
+
+  // ── Draw real magnified microstructure thumbnails onto Step 2 canvases ───
+  function paintTextureThumbnails() {
+    document.querySelectorAll('canvas[data-tex-thumb]').forEach((c) => {
+      const texId = c.dataset.texThumb;
+      const texSet = getBiomimeticTextureSet(texId);
+      const ctx = c.getContext('2d');
+      if (!ctx || !texSet?.heightCanvas) return;
+      const W = c.width;
+      const H = c.height;
+      // Draw magnified center crop of real procedural heightmap with lab olive-lime contrast
+      ctx.drawImage(texSet.heightCanvas, 96, 96, 192, 192, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = '#C8DFB4';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    });
+  }
+
+  // ── Render Active Wizard Step (1: PLANT, 2: SURFACE, 3: SCENE, 4: RECIPE) ─
+  function renderWizardStep() {
+    const body = document.getElementById('bm-wizard-body');
+    const counter = document.getElementById('bm-step-counter');
+    const hudStep = document.getElementById('bm-hud-step');
+    const titleEl = document.getElementById('bm-step-title');
+    const backBtn = document.getElementById('bm-btn-back');
+    const nextBtn = document.getElementById('bm-btn-next');
+    if (!body) return;
+
     const isEn = curLangKey() === 'en';
-    if (appState.waterId === 'humid') {
-      return isEn
-        ? 'High-humidity misting benefits from capillary water spreading and strong airflow.'
-        : '高濕環境需要更均勻的毛細導水與通風排濕，避免局部積水。';
-    }
-    if (appState.waterId === 'low') {
-      return isEn
-        ? 'Low-frequency dry care pairs best with macropore airflow to prevent root rot.'
-        : '偏乾通風照護最適合大孔隙呼吸結構，加速乾濕循環。';
-    }
-    if (appState.plantId === 'platycerium') {
-      return isEn
-        ? 'Overhanging staghorn fronds need high-stiffness PA6-CF anchoring and deep bark fissures.'
-        : '鹿角蕨懸垂力矩較大，需要高剛性冠部支撐與深裂紋根毛抓附。';
-    }
-    if (appState.plantId === 'orchid') {
-      return isEn
-        ? 'Velamen aerial roots clasp vertical fibrous channels while drying cleanly.'
-        : '蘭花氣生根喜愛垂直纖維溝槽纏繞並需要快速排濕。';
-    }
-    if (appState.plantId === 'tillandsia') {
-      return isEn
-        ? 'Air plants need maximum 360° ventilation so leaf centers dry quickly.'
-        : '空氣鳳梨需要 360° 大孔隙對流，確保澆水後葉心迅速風乾。';
-    }
-    return isEn
-      ? 'Compact hydrophilic buffer keeps moss pads evenly moist on a desktop.'
-      : '寬口低重心與親水微節點能為苔蘚維持穩定書桌微濕度。';
-  }
+    const stepStr = appState.step <= 3 ? `STEP 0${appState.step} / 03` : 'RECIPE // READY';
+    if (counter) counter.textContent = stepStr;
+    if (hudStep) hudStep.textContent = stepStr;
 
-  // ── Render Dynamic Configurator & Ecological Gauges ──────────────────────
-  let latestIdealRec = null;
-  function updateConfiguratorRecommendation(applySuggestedModelAndTex = false) {
-    const idealRec = computeEcologicalRecommendation({
-      plantId: appState.plantId,
-      lightId: appState.lightId,
-      waterId: appState.waterId,
-      modelId: null,
-      textureId: null,
-    });
-    latestIdealRec = idealRec;
-
-    // Only apply suggestion when explicitly triggered (never silently overwrite user's choice!)
-    if (applySuggestedModelAndTex) {
-      appState.userOverrodeModel = false;
-      appState.userOverrodeTex = false;
-      if (idealRec.model.id !== appState.modelId) {
-        appState.modelId = idealRec.model.id;
-        stage.setModel(appState.modelId);
-      }
-      if (idealRec.texture.id !== appState.textureId) {
-        appState.textureId = idealRec.texture.id;
-        stage.setBiomimeticTexture(appState.textureId);
-        beforeAfterCtrl?.setTexture(appState.textureId);
-      }
-    }
-
-    const rec = computeEcologicalRecommendation({
-      plantId: appState.plantId,
-      lightId: appState.lightId,
-      waterId: appState.waterId,
-      modelId: appState.modelId,
-      textureId: appState.textureId,
-    });
-
-    // Update explicit recommendation banner when current selection differs from ideal recommendation
-    const recBanner = document.getElementById('bm-rec-banner');
-    const recText = document.getElementById('bm-rec-text');
-    const differs = idealRec.model.id !== appState.modelId || idealRec.texture.id !== appState.textureId;
-    if (recBanner && recText) {
-      recBanner.classList.toggle('hidden', !differs);
-      if (differs) {
-        const isEn = curLangKey() === 'en';
-        const reason = buildRecommendationReason(idealRec);
-        recText.innerHTML = isEn
-          ? `<strong>Suggested:</strong> ${L(idealRec.model.badge)} + ${L(idealRec.texture.name)}<br/><small>${reason}</small>`
-          : `<strong>系統建議：</strong>${L(idealRec.model.badge)} ＋ ${L(idealRec.texture.name)}<br/><small>原因：${reason}</small>`;
-      }
-    }
-
-    // Update manual selection lock badge on Step 3
-    const lockBadge = document.getElementById('bm-manual-lock-badge');
-    if (lockBadge) {
-      const locked = appState.userOverrodeModel || appState.userOverrodeTex;
-      lockBadge.classList.toggle('hidden', !locked);
-      lockBadge.textContent = C('lockManualLabel');
-    }
-
-    // Highlight active pills
-    document.querySelectorAll('[data-plant-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.plantId === appState.plantId)
-    );
-    document.querySelectorAll('[data-light-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.lightId === appState.lightId)
-    );
-    document.querySelectorAll('[data-water-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.waterId === appState.waterId)
-    );
-    document.querySelectorAll('[data-scene-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.sceneId === appState.sceneId)
-    );
-    document.querySelectorAll('[data-model-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.modelId === appState.modelId)
-    );
-    document.querySelectorAll('[data-tex-id]').forEach((el) =>
-      el.classList.toggle('active', el.dataset.texId === appState.textureId)
-    );
-
-    // Update Gauges
-    const setBar = (id, val) => {
-      const fill = document.getElementById(`bm-bar-${id}`);
-      const num = document.getElementById(`bm-val-${id}`);
-      if (fill) fill.style.width = `${val}%`;
-      if (num) num.textContent = `${val}%`;
+    const headings = {
+      1: C('step1Heading'),
+      2: C('step2Heading'),
+      3: C('step3Heading'),
+      4: C('step4Heading'),
     };
-    setBar('aeration', rec.metrics.aeration);
-    setBar('moisture', rec.metrics.moisture);
-    setBar('grip', rec.metrics.grip);
+    if (titleEl) titleEl.textContent = headings[appState.step];
 
-    const careEl = document.getElementById('bm-care-rhythm-val');
-    if (careEl) {
-      careEl.textContent = C('careDaysTpl')
+    // Sync 3-segment progress bar
+    document.querySelectorAll('[data-goto-step]').forEach((btn) => {
+      const s = Number(btn.dataset.gotoStep);
+      btn.classList.toggle('active', s === appState.step);
+      btn.classList.toggle('completed', s < appState.step);
+      btn.setAttribute('aria-selected', String(s === appState.step));
+    });
+
+    // Footer buttons
+    if (backBtn) {
+      backBtn.disabled = appState.step <= 1;
+      backBtn.textContent = C('backBtn');
+    }
+    if (nextBtn) {
+      if (appState.step === 1 || appState.step === 2) {
+        nextBtn.textContent = C('nextBtn');
+        nextBtn.className = 'bm-btn-primary';
+      } else if (appState.step === 3) {
+        nextBtn.textContent = C('finishBtn');
+        nextBtn.className = 'bm-btn-primary';
+      } else {
+        nextBtn.textContent = C('resetBtn');
+        nextBtn.className = 'bm-btn-outline';
+      }
+    }
+
+    if (appState.step === 1) {
+      body.innerHTML = `
+        <div class="bm-plant-list" role="radiogroup" aria-label="${C('step1Heading')}">
+          ${PLANTS_MANIFEST.map((p) => {
+            const active = p.id === appState.plantId;
+            return `
+              <button type="button" class="bm-plant-card ${active ? 'active' : ''}" data-plant-id="${p.id}" role="radio" aria-checked="${active}">
+                <div class="bm-card-top">
+                  <span class="bm-mono-tag">${p.icon}</span>
+                  <span class="bm-check-sq" aria-hidden="true"></span>
+                </div>
+                <strong class="bm-plant-name">${L(p.name)}</strong>
+                <span class="bm-plant-latin">${p.latin}</span>
+                <p class="bm-plant-trait">${L(p.summary)}</p>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else if (appState.step === 2) {
+      body.innerHTML = `
+        <p class="bm-step-note">${C('singleMatNote')}</p>
+        <div class="bm-surface-grid" role="radiogroup" aria-label="${C('step2Heading')}">
+          ${BIOMIMETIC_TEXTURES.map((t) => {
+            const active = t.id === appState.textureId;
+            return `
+              <button type="button" class="bm-surface-card ${active ? 'active' : ''}" data-tex-id="${t.id}" role="radio" aria-checked="${active}">
+                <div class="bm-tex-thumb-wrap">
+                  <canvas data-tex-thumb="${t.id}" width="160" height="100"></canvas>
+                  <span class="bm-check-sq" aria-hidden="true"></span>
+                </div>
+                <div class="bm-surface-meta">
+                  <span class="bm-mono-tag">${TEX_CODES[t.id] || t.id.toUpperCase()}</span>
+                  <strong>${L(t.name)}</strong>
+                  <p>${L(t.subtitle)}</p>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      paintTextureThumbnails();
+    } else if (appState.step === 3) {
+      const timePct = ((appState.timeHours / 24) * 100).toFixed(1);
+      body.innerHTML = `
+        <div class="bm-scene-grid" role="radiogroup" aria-label="${C('step3Heading')}">
+          ${SCENES_MANIFEST.map((s) => {
+            const active = s.id === appState.sceneId;
+            return `
+              <button type="button" class="bm-scene-card ${active ? 'active' : ''}" data-scene-id="${s.id}" role="radio" aria-checked="${active}">
+                <div class="bm-scene-top">
+                  <span class="bm-mono-tag">${SCENE_CODES[s.id] || s.id.toUpperCase()}</span>
+                  <span class="bm-check-sq" aria-hidden="true"></span>
+                </div>
+                <strong>${L(s.name)}</strong>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="bm-control-block">
+          <div class="bm-control-head">
+            <label for="bm-time-slider" class="bm-mono-tag">TIME // 00–24H</label>
+            <span id="bm-time-display" class="bm-mono-val">${formatTimeClock(appState.timeHours)}</span>
+          </div>
+          <input type="range" id="bm-time-slider" class="bm-lime-slider" min="0" max="24" step="0.1" value="${appState.timeHours}" style="--pct:${timePct}%" aria-label="24-hour time of day" />
+          <div class="bm-time-ticks">
+            <button type="button" data-time-preset="6.5">06:30</button>
+            <button type="button" data-time-preset="12.5">12:30</button>
+            <button type="button" data-time-preset="17.5">17:30</button>
+            <button type="button" data-time-preset="22.5">22:30</button>
+          </div>
+        </div>
+
+        <div class="bm-control-block">
+          <span class="bm-mono-tag">LIGHT</span>
+          <div class="bm-seg-row" role="radiogroup" aria-label="Light environment">
+            ${LIGHT_OPTIONS.map((l) => {
+              const active = l.id === appState.lightId;
+              return `<button type="button" class="bm-seg-btn ${active ? 'active' : ''}" data-light-id="${l.id}" role="radio" aria-checked="${active}">${L(LIGHT_SHORT[l.id] || l.name)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="bm-control-block">
+          <span class="bm-mono-tag">WATER</span>
+          <div class="bm-seg-row" role="radiogroup" aria-label="Watering rhythm">
+            ${WATER_HABIT_OPTIONS.map((w) => {
+              const active = w.id === appState.waterId;
+              return `<button type="button" class="bm-seg-btn ${active ? 'active' : ''}" data-water-id="${w.id}" role="radio" aria-checked="${active}">${L(WATER_SHORT[w.id] || w.name)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else {
+      // Step 4: RECIPE — Laboratory Specimen Label Card
+      const rec = computeEcologicalRecommendation({
+        plantId: appState.plantId,
+        lightId: appState.lightId,
+        waterId: appState.waterId,
+        modelId: appState.modelId,
+        textureId: appState.textureId,
+      });
+      const specId = generateSpecimenId(appState.plantId, appState.textureId, appState.sceneId);
+      const today = new Date().toISOString().slice(0, 10);
+      const careStr = C('careDaysTpl')
         .replace('{min}', rec.metrics.estDaysMin)
         .replace('{max}', rec.metrics.estDaysMax);
-    }
 
-    const cmfRow = document.getElementById('bm-active-cmf-chips');
-    if (cmfRow) {
-      cmfRow.innerHTML = rec.model.materials
-        .map((k) => CMF_MATERIALS[k])
-        .filter(Boolean)
-        .map(
-          (m) => `
-          <span class="bm-cmf-chip" title="${L(m.role)}">
-            <i style="background:${m.hex}"></i>
-            <strong>${m.code}</strong>
-            <small>${m.finishName}</small>
-          </span>`
-        )
-        .join('');
-    }
-
-    const plantDescEl = document.getElementById('bm-plant-live-note');
-    if (plantDescEl) {
-      plantDescEl.innerHTML = `<strong>${L(rec.plant.name)}</strong> <em>(${rec.plant.latin})</em> — ${L(rec.plant.summary)}`;
-    }
-
-    syncUrlSilently();
-    return rec;
-  }
-
-  function renderHudStats(stats) {
-    if (!stats) return;
-    const el = document.getElementById('bm-model-hud');
-    if (!el) return;
-    const triStr = stats.triangles.toLocaleString();
-    const sizeStr = `${stats.sizeMm.x} × ${stats.sizeMm.z} × H ${stats.sizeMm.y} mm`;
-    const mbStr = stats.fileSizeMB > 0 ? ` · ${stats.fileSizeMB} MB` : '';
-    const partStr = stats.partCount > 1 ? ` · ${stats.partCount} parts` : '';
-    const swatchHtml = (stats.embeddedColors || [])
-      .slice(0, 4)
-      .map((hex) => `<span class="bm-hud-dot" style="background:${hex}" title="${hex}"></span>`)
-      .join('');
-    el.innerHTML = `
-      <span class="bm-hud-tag">${stats.isRealScan ? 'REAL 3MF/STL' : 'PROCEDURAL 60FPS'}</span>
-      <span><strong>${stats.name}</strong></span>
-      <span>${sizeStr}</span>
-      <span>${triStr} tris${mbStr}${partStr}</span>
-      <span class="bm-hud-swatches">${swatchHtml}</span>
-    `;
-  }
-
-  // ── Populate Configurator Options & Scrollytelling Chapters ──────────────
-  let beforeAfterCtrl = null;
-
-  function renderAllStaticAndDynamicMarkup() {
-    // Nav & Static Labels
-    document.querySelectorAll('[data-bm-copy]').forEach((el) => {
-      const k = el.dataset.bmCopy;
-      if (k) el.textContent = C(k);
-    });
-
-    // Language toggle state
-    const isEn = curLangKey() === 'en';
-    document.getElementById('bm-lang-zh')?.classList.toggle('active', !isEn);
-    document.getElementById('bm-lang-en')?.classList.toggle('active', isEn);
-
-    // Step 1: Plants
-    const plantsGrid = document.getElementById('bm-plants-grid');
-    if (plantsGrid) {
-      plantsGrid.innerHTML = PLANTS_MANIFEST.map(
-        (p) => `
-        <button type="button" class="bm-choice-card" data-plant-id="${p.id}">
-          <span class="bm-choice-icon">${p.icon}</span>
-          <span class="bm-choice-body">
-            <strong>${L(p.name)}</strong>
-            <small>${L(p.tag)}</small>
-          </span>
-        </button>`
-      ).join('');
-    }
-
-    // Step 2: Light & Water
-    const lightRow = document.getElementById('bm-light-row');
-    if (lightRow) {
-      lightRow.innerHTML = LIGHT_OPTIONS.map(
-        (l) => `<button type="button" class="bm-pill-btn" data-light-id="${l.id}">${L(l.name)}</button>`
-      ).join('');
-    }
-    const waterRow = document.getElementById('bm-water-row');
-    if (waterRow) {
-      waterRow.innerHTML = WATER_HABIT_OPTIONS.map(
-        (w) => `<button type="button" class="bm-pill-btn" data-water-id="${w.id}">${L(w.name)}</button>`
-      ).join('');
-    }
-
-    // Step 2: Tabletop Scenes (Visual Thumbnail Cards instead of text-only buttons)
-    const scenesGrid = document.getElementById('bm-scenes-grid');
-    if (scenesGrid) {
-      const thumbGlowMap = {
-        oak: 'radial-gradient(circle at 22% 24%, rgba(255,244,218,0.68), transparent 64%)',
-        concrete: 'radial-gradient(circle at 75% 22%, rgba(226,238,248,0.48), transparent 60%)',
-        walnut: 'radial-gradient(circle at 24% 28%, rgba(255,172,96,0.58), transparent 62%)',
-        museum: 'radial-gradient(circle at 50% 18%, rgba(212,175,55,0.55), transparent 58%)',
-      };
-      scenesGrid.innerHTML = SCENES_MANIFEST.map(
-        (s) => `
-        <button type="button" class="bm-scene-btn" data-scene-id="${s.id}">
-          <span class="bm-scene-thumb" style="background:${s.wallColor}">
-            <span class="bm-scene-thumb-light" style="background:${thumbGlowMap[s.id] || thumbGlowMap.oak}"></span>
-            <span class="bm-scene-thumb-col"></span>
-            <span class="bm-scene-thumb-desk" style="background:linear-gradient(180deg, ${s.deskColor}, ${s.deskGrainColor})"></span>
-          </span>
-          <span class="bm-scene-meta">
-            <strong>${L(s.name)}</strong>
-            <small>${L(s.sub)}</small>
-          </span>
-        </button>`
-      ).join('');
-    }
-
-    // Models list (including Real Scan .3mf files!)
-    const modelsList = document.getElementById('bm-models-list');
-    if (modelsList) {
-      modelsList.innerHTML = MODELS_MANIFEST.map(
-        (m) => `
-        <button type="button" class="bm-model-btn" data-model-id="${m.id}">
-          <div class="bm-model-top">
-            <span class="bm-model-badge ${m.type === 'file' ? 'real' : ''}">${L(m.badge)}</span>
-            ${m.lazyHeavy ? '<span class="bm-lazy-chip">ASYNC LAZY</span>' : ''}
+      body.innerHTML = `
+        <div class="bm-recipe-card">
+          <div class="bm-recipe-head">
+            <span class="bm-mono-tag accent">${specId}</span>
+            <span class="bm-mono-tag muted">${today}</span>
           </div>
-          <strong>${L(m.name)}</strong>
-          <small>${curLangKey() === 'en' ? (m.specsEn || m.specs) : m.specs}</small>
-        </button>`
-      ).join('');
+          <dl class="bm-recipe-table">
+            <div class="bm-recipe-row">
+              <dt class="bm-mono-tag">PLANT</dt>
+              <dd><strong>${L(rec.plant.name)}</strong><span class="bm-latin-inline">${rec.plant.latin}</span></dd>
+            </div>
+            <div class="bm-recipe-row">
+              <dt class="bm-mono-tag">SURFACE</dt>
+              <dd><strong>${L(rec.texture.name)}</strong><span class="bm-mono-tag muted">${TEX_CODES[rec.texture.id]}</span></dd>
+            </div>
+            <div class="bm-recipe-row">
+              <dt class="bm-mono-tag">SCENE</dt>
+              <dd>${L((SCENES_MANIFEST.find((s) => s.id === appState.sceneId) || SCENES_MANIFEST[0]).name)} · ${formatTimeClock(appState.timeHours)}</dd>
+            </div>
+            <div class="bm-recipe-row">
+              <dt class="bm-mono-tag">CARE</dt>
+              <dd>${careStr}</dd>
+            </div>
+          </dl>
+          <div class="bm-recipe-barcode-row">
+            ${renderSvgBarcode(specId + appState.plantId + appState.textureId)}
+            <span class="bm-mono-tag muted">SINGLE-MATERIAL SPECIMEN</span>
+          </div>
+        </div>
+
+        <div class="bm-recipe-actions">
+          <button type="button" id="bm-handoff-studio-btn" class="bm-btn-primary bm-btn-full">${C('handoffBtn')}</button>
+          <button type="button" id="bm-copy-share-url" class="bm-btn-outline bm-btn-full">${C('copyUrlBtn')}</button>
+        </div>
+
+        <div class="bm-honest-metrics">
+          <div class="bm-metrics-head">
+            <span>${isEn ? 'ECOLOGICAL PROFILE' : '生態適配參考'}</span>
+            <span class="bm-est-equal">${C('estLabel')}</span>
+          </div>
+          <div class="bm-metric-grid">
+            <div class="bm-metric-cell">
+              <span class="bm-mono-tag muted">${isEn ? 'AERATION' : '通氣排濕'}</span>
+              <strong>${qualitativeLevel(rec.metrics.aeration, isEn)}</strong>
+            </div>
+            <div class="bm-metric-cell">
+              <span class="bm-mono-tag muted">${isEn ? 'MOISTURE' : '親水鎖水'}</span>
+              <strong>${qualitativeLevel(rec.metrics.moisture, isEn)}</strong>
+            </div>
+            <div class="bm-metric-cell">
+              <span class="bm-mono-tag muted">${isEn ? 'ROOT GRIP' : '根毛抓附'}</span>
+              <strong>${qualitativeLevel(rec.metrics.grip, isEn)}</strong>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
-    // Biomimetic Textures
-    const texGrid = document.getElementById('bm-textures-grid');
-    if (texGrid) {
-      texGrid.innerHTML = BIOMIMETIC_TEXTURES.map(
-        (t) => `
-        <button type="button" class="bm-tex-btn" data-tex-id="${t.id}">
-          <strong>${L(t.name)}</strong>
-          <small>${L(t.subtitle)}</small>
-        </button>`
-      ).join('');
-    }
-
-    // 3D Hotspots DOM nodes
-    const hotspotsLayer = document.getElementById('bm-hotspots-layer');
-    if (hotspotsLayer) {
-      hotspotsLayer.innerHTML = Object.entries(HOTSPOT_DEFS)
-        .map(([id, copy]) => {
-          const [title, desc] = copy[curLangKey()] || copy['zh-TW'];
-          return `
-            <div class="bm-hotspot" data-hotspot-id="${id}">
-              <span class="bm-hotspot-dot"></span>
-              <div class="bm-hotspot-card">
-                <strong>${title}</strong>
-                <p>${desc}</p>
-              </div>
-            </div>`;
-        })
-        .join('');
-    }
-
-    // Scrollytelling Dynamic Sections (Ideation 6-step, NSTC Pull-Off Rig, Photo Slots, Bilingual Narrative)
-    renderScrollytellingChapters();
-    updateConfiguratorRecommendation(false);
-    if (latestModelStats) renderHudStats(latestModelStats);
+    syncSurfaceCallout();
+    syncUrlSilently();
   }
 
-  function renderScrollytellingChapters() {
+  // ── Below-the-Fold Research Ledger (Monospace + 1px Hairline Tables) ─────
+  function renderResearchLedger() {
     const isEn = curLangKey() === 'en';
     const container = document.getElementById('bm-scrolly-chapters');
     if (!container) return;
 
-    const ideationCards = IDEATION_SLOTS.map(
+    const ideationRows = IDEATION_SLOTS.map(
       (slot) => `
-      <article class="bm-ideation-card">
-        <div class="bm-ideation-step">STEP ${slot.step}</div>
-        ${renderIdeationVisual(slot, curLangKey())}
-        <h3>${L(slot.title)}</h3>
-        <p>${L(slot.desc)}</p>
-      </article>`
+      <tr>
+        <td class="bm-td-code">${slot.step}</td>
+        <td class="bm-td-title">${L(slot.title)}</td>
+        <td class="bm-td-desc">${L(slot.desc)}</td>
+      </tr>`
     ).join('');
 
     container.innerHTML = `
-      <!-- Chapter 01: Why Not Flat Boards? -->
-      <section id="bm-sec-origin" class="bm-chapter">
-        <div class="bm-chapter-head">
-          <span class="bm-kicker">01 // BIOMIMETIC ORIGINS</span>
-          <h2>${isEn ? 'Why Not Flat Wooden Boards?' : '靈感起源：為何告別傳統扁平上板木片？'}</h2>
+      <section class="bm-ledger-section" id="bm-sec-origin">
+        <div class="bm-ledger-head">
+          <span class="bm-mono-tag accent">01 // BIOMIMETIC ORIGINS</span>
+          <h2>${isEn ? 'Why Single-Material 3D Porous Columns' : '靈感起源：從自然骨架到單一材質立體植柱'}</h2>
+        </div>
+        <table class="bm-ledger-table">
+          <thead>
+            <tr>
+              <th>REF</th>
+              <th>${isEn ? 'BIOLOGICAL PROTOTYPE' : '自然原型'}</th>
+              <th>${isEn ? 'STRUCTURAL MECHANISM' : '結構與微氣候機制'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bm-td-code">P-01</td>
+              <td class="bm-td-title">${isEn ? 'Cholla Cactus Skeleton' : '仙人掌木質化多孔骨架'}</td>
+              <td class="bm-td-desc">${isEn ? 'Hollow tubular vascular lattice provides high bending stiffness and 360° root aeration.' : '中空網狀維管束圓筒晶格兼具輕量抗彎剛性與 360° 全向透氣孔洞，降低附生根系悶濕風險。'}</td>
+            </tr>
+            <tr>
+              <td class="bm-td-code">P-02</td>
+              <td class="bm-td-title">${isEn ? 'Amphibian Capillary Skin' : '兩棲類蛙皮毛細微溝槽'}</td>
+              <td class="bm-td-desc">${isEn ? 'Polygonal micro-tubercles separated by capillary channels distribute moisture evenly.' : '微凸多邊形節點被連通毛細溝槽包圍，藉由表面張力橫向導流水分並維持均勻微濕薄膜。'}</td>
+            </tr>
+            <tr>
+              <td class="bm-td-code">P-03</td>
+              <td class="bm-td-title">${isEn ? 'Epiphytic Colony Architecture (Burns 2021/2025)' : '鹿角蕨群聚堆疊演化（Burns 2021/2025）'}</td>
+              <td class="bm-td-desc">${isEn ? 'Vertical fissured bark anchoring paired with sponge-like shield fronds.' : '粗糙縱裂表面提供初期根毛物理抓附空間，配合立體乾濕循環維持根區透氣。'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="bm-ledger-section" id="bm-sec-ideation">
+        <div class="bm-ledger-head">
+          <span class="bm-mono-tag accent">02 // IDEATION LOG</span>
+          <h2>${isEn ? '6-Step Design Evolution' : '六步驟設計演進紀錄'}</h2>
+        </div>
+        <table class="bm-ledger-table">
+          <thead>
+            <tr>
+              <th>STEP</th>
+              <th>${isEn ? 'STAGE' : '階段'}</th>
+              <th>${isEn ? 'DESIGN FOCUS' : '設計收斂重點'}</th>
+            </tr>
+          </thead>
+          <tbody>${ideationRows}</tbody>
+        </table>
+      </section>
+
+      <section class="bm-ledger-section" id="bm-sec-research">
+        <div class="bm-ledger-head">
+          <span class="bm-mono-tag accent">03 // NSTC RESEARCH & VALIDATION</span>
+          <h2>${isEn ? 'Literature Basis & Pull-Off Protocol' : '國科會研究文獻與拉拔驗證狀態'}</h2>
+        </div>
+        <div class="bm-notice-bar">
+          <span class="bm-mono-tag accent">STATUS // IN PROGRESS</span>
           <p>${
             isEn
-              ? 'Conventional flat pine or harvested tree-fern slabs trap stagnant moisture, decay rapidly indoors, and offer poor 2D surface grip. Bio Mesh learns from three evolutionary masterpieces in nature.'
-              : '傳統鹿角蕨與著生蘭常綁附於扁平松木板或野生蛇木板：室內澆水易滴漏發霉、中心悶濕爛根，且平滑表面缺乏根毛抓附力；野生蛇木更面臨保育採伐壓力。Bio Mesh 從自然界三大演化原型尋找解答。'
+              ? 'Biomechanical pull-off testing is currently in execution. No unmeasured pull-off force numbers are fabricated or displayed.'
+              : '生物力學拉拔實驗目前驗證進行中，尚未完成實測數據前絕不編造或顯示假拉拔數值。'
           }</p>
         </div>
-        <div class="bm-triad-grid">
-          <article class="bm-triad-card">
-            <span class="bm-triad-num">PROTOTYPE I</span>
-            <h3>${isEn ? 'Cholla Cactus Skeleton' : '仙人掌木質化多孔骨架'}</h3>
-            <p>${
-              isEn
-                ? 'Cylindropuntia vascular skeletons form hollow tubular lattices that deliver exceptional bending stiffness-to-weight ratios while enabling 360° convective root respiration.'
-                : '仙人掌骨（Cylindropuntia）由中空網狀維管束構成圓筒晶格，兼具極輕量抗彎剛性與 360° 全向透氣孔洞，徹底解決附生根系悶濕腐爛痛點。'
-            }</p>
-          </article>
-          <article class="bm-triad-card">
-            <span class="bm-triad-num">PROTOTYPE II</span>
-            <h3>${isEn ? 'Amphibian Capillary Epidermis' : '兩棲類蛙皮毛細微溝槽'}</h3>
-            <p>${
-              isEn
-                ? 'Polygonal micro-tubercles separated by interconnected capillary channels spread moisture laterally across the surface by passive surface tension.'
-                : '樹蛙表皮的微米至毫米級多邊形節點陣列被連通毛細溝槽包圍，能藉由表面張力被動將水分均勻導流擴散，在透氣同時維持穩定微濕薄膜。'
-            }</p>
-          </article>
-          <article class="bm-triad-card">
-            <span class="bm-triad-num">PROTOTYPE III · BURNS 2021 / 2025</span>
-            <h3>${isEn ? 'Epiphytic Colony Nest Architecture' : '鹿角蕨群聚堆疊演化（Burns 2021/2025）'}</h3>
-            <p>${
-              isEn
-                ? 'Staghorn ferns evolve cooperative sponge-nest fronds that intercept canopy rainfall at the crown while anchoring tightly onto vertical fissured bark.'
-                : '參考演化生態學家 KC Burns (2021, 2025) 對鹿角蕨群聚結構之研究：上冠截留水分與落葉養分、下段緊密抓附粗糙樹皮裂隙，啟發我們「上抓附、中呼吸、下調濕」的三段立體生態柱。'
-            }</p>
-          </article>
-        </div>
+        <table class="bm-ledger-table">
+          <thead>
+            <tr>
+              <th>CITE</th>
+              <th>${isEn ? 'TOPIC' : '研究依據'}</th>
+              <th>${isEn ? 'RELEVANCE TO BIO MESH' : '對本設計之意義'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bm-td-code">Kariž 2018</td>
+              <td class="bm-td-title">${isEn ? 'Wood-PLA Hydrophilicity' : '木質填充 PLA 親水性'}</td>
+              <td class="bm-td-desc">${isEn ? 'Wood fibers reduce water contact angle and improve moisture buffering over neat polymers.' : '添加木質纖維可降低水接觸角，提升表面親水性與吸放濕緩衝能力。'}</td>
+            </tr>
+            <tr>
+              <td class="bm-td-code">Tay 2021</td>
+              <td class="bm-td-title">${isEn ? 'Root Mechanical Interlocking' : '氣生根機械互鎖機制'}</td>
+              <td class="bm-td-desc">${isEn ? 'Root hairs conform into micro-undercuts before secreting polysaccharide bio-adhesives.' : '根毛先順應毫米與微米級溝槽形成物理互鎖，再分泌生物膠完成穩固附著。'}</td>
+            </tr>
+            <tr>
+              <td class="bm-td-code">Barthlott 2017</td>
+              <td class="bm-td-title">${isEn ? 'Hierarchical Surfaces' : '多尺度層級表面效應'}</td>
+              <td class="bm-td-desc">${isEn ? 'Macro pores + micro roughness jointly regulate capillary transport and biological attachment.' : '宏觀孔隙結合微觀粗糙度可同時調控毛細輸水與生物附著表現。'}</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
 
-      <!-- Chapter 02: 6-Step Ideation Timeline -->
-      <section id="bm-sec-ideation" class="bm-chapter">
-        <div class="bm-chapter-head">
-          <span class="bm-kicker">02 // IDEATION PROCESS</span>
-          <h2>${isEn ? '6-Step Biomimetic Design Evolution' : '6 步設計演進時間軸：從自然骨架到桌上微生態'}</h2>
-          <p>${
-            isEn
-              ? 'From biological skeleton analysis to TPMS Gyroid integration and dual-edition DFAM (Design for Additive Manufacturing).'
-              : '由仙人掌骨結構解析出發，結合無支撐積層製造（Supportless DFAM）與多材料機能分區，逐步收斂為可於書桌潔淨運作的微生態系統。'
-          }</p>
+      <section class="bm-ledger-section" id="bm-sec-editions">
+        <div class="bm-ledger-head">
+          <span class="bm-mono-tag accent">04 // SPECIMEN SPECIFICATIONS</span>
+          <h2>${isEn ? 'Product Standard & Exhibition Reference' : '單一材質標準規格與展示範例對照'}</h2>
         </div>
-        <div class="bm-ideation-grid">${ideationCards}</div>
-      </section>
-
-      <!-- Chapter 03: NSTC Scientific Research & Biomechanical Validation -->
-      <section id="bm-sec-research" class="bm-chapter">
-        <div class="bm-chapter-head">
-          <span class="bm-kicker">03 // NSTC RESEARCH FOUNDATION</span>
-          <h2>${isEn ? 'Scientific Framework & Biomechanical Pull-Off Protocol' : '國科會科學研究脈絡與生物力學驗證框架'}</h2>
-          <div class="bm-honesty-banner">
-            <span class="bm-gold-dot"></span>
-            <div>
-              <strong>${
-                isEn
-                  ? 'Academic Integrity Notice: Validation Protocol Currently in Execution'
-                  : '學術誠信標示：研究驗證設計進行中，實測拉拔數據將於實驗完成後補入'
-              }</strong>
-              <p>${
-                isEn
-                  ? 'No fabricated pull-off force numbers are shown. Below are our reverse-engineering workflow, peer-reviewed material mechanisms, and experimental test apparatus.'
-                  : '本展示嚴守學術倫理，絕不編造尚未完成之拉拔力數值。以下完整呈現本研究之逆向工程流程、材料文獻依據與標準化拉拔測試方法設計。'
-              }</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="bm-research-cols">
-          <div class="bm-research-stack">
-            <div class="bm-science-card">
-              <h3>${isEn ? '3D Bark Reverse-Engineering Pipeline' : '高解析 3D 樹皮逆向工程管線'}</h3>
-              <div class="bm-pipeline-steps">
-                <span>1. ${isEn ? '3D Optical Scan (Camphor / Champagne Wood / Tree-Fern / Cholla)' : '高解析 3D 掃描採集（老樟樹／香檳木／蛇木／仙人掌骨）'}</span>
-                <span>→</span>
-                <span>2. ${isEn ? 'Point-Cloud Manifold Repair' : '點雲破面修復與去噪'}</span>
-                <span>→</span>
-                <span>3. ${isEn ? 'Digital Bark Relief Library' : '建立數位生物樹皮資料庫'}</span>
-                <span>→</span>
-                <span>4. ${isEn ? '16-bit Displacement Heightmaps' : '正規化灰階置換高度圖'}</span>
-              </div>
-            </div>
-
-            <div class="bm-literature-grid">
-              <div class="bm-lit-item">
-                <span class="bm-lit-cite">Kariž et al., 2018</span>
-                <h4>${isEn ? 'Wood-Filled PLA Hydrophilicity' : '木質填充 PLA 提升表面親水性'}</h4>
-                <p>${
-                  isEn
-                    ? 'Incorporating wood particles into PLA significantly lowers surface water contact angle and increases moisture sorption buffering compared to neat hydrophobic polymers.'
-                    : '證實添加木質纖維之 Wood-PLA 可顯著降低水接觸角、提升表面親水性與吸放濕緩衝能力，解決純塑膠表面過於疏水導致水珠直接滑落之問題。'
-                }</p>
-              </div>
-              <div class="bm-lit-item">
-                <span class="bm-lit-cite">Tay et al., 2021</span>
-                <h4>${isEn ? 'Mechanical Interlocking & Bio-Glue' : '氣生根機械互鎖與生物膠附著'}</h4>
-                <p>${
-                  isEn
-                    ? 'Botanical attachment relies on root hairs conforming into micro-undercuts before secreting lignified/polysaccharide bio-adhesives.'
-                    : '解析著生植物附著機制：氣生根與根毛先順應基材毫米／微米級溝槽形成物理「機械互鎖」，再分泌多醣生物膠完成穩固固著。'
-                }</p>
-              </div>
-              <div class="bm-lit-item">
-                <span class="bm-lit-cite">Barthlott et al., 2017</span>
-                <h4>${isEn ? 'Hierarchical Biological Surfaces' : '自然界多尺度層級表面效應'}</h4>
-                <p>${
-                  isEn
-                    ? 'Multi-scale surface roughness governs wetting, capillary transport, and biological colonization.'
-                    : '闡明生物表面宏觀孔隙與微觀粗糙度疊加之層級結構（Hierarchical Structure）如何同時調控毛細輸水與生物附著表現。'
-                }</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="bm-rig-box">
-            ${renderPullOffTestRigSvg(curLangKey())}
-            ${renderPhotoSlot(PHOTO_SLOTS.scanLabPhoto, 'lab', curLangKey())}
-          </div>
-        </div>
-      </section>
-
-      <!-- Chapter 04: Why BumpMesh Rebuild? (Interactive Before/After + Web Workers) -->
-      <section id="bm-sec-tool" class="bm-chapter">
-        <div class="bm-chapter-head">
-          <span class="bm-kicker">04 // WHY BUMPMESH REBUILD?</span>
-          <h2>${isEn ? 'Turning Digital Bark Scans into Printable 3D Micro-Topography' : '專屬工具誕生：讓每個人都能在瀏覽器直接生成仿生微結構網格'}</h2>
-          <p>${
-            isEn
-              ? 'Traditional CAD software chokes when displacing millions of organic bark triangles onto porous 3D lattices. BumpMesh Rebuild runs an adaptive Web Worker subdivision & watertight decimation pipeline 100% locally in your browser.'
-              : '傳統 CAD 軟體難以在不規則多孔曲面上套用百萬面級別的自然樹皮位移；切片軟體內建的 Fuzzy Skin 則僅有隨機雜訊。因此我們重構升級 BumpMesh 瀏覽器工作台，透過多執行緒 Web Workers 在本機高速完成自適應細分、真實生物高度圖位移與水密減面匯出。'
-          }</p>
-        </div>
-
-        <div class="bm-tool-showcase">
-          <div class="bm-ba-panel">
-            <div class="bm-ba-toolbar">
-              <span>${isEn ? 'Drag slider to compare micro-relief:' : '拖曳滑桿對比「平滑素模 vs 位移微結構」：'}</span>
-              <div class="bm-ba-tex-pills">
-                ${BIOMIMETIC_TEXTURES.map(
-                  (t, i) => `<button type="button" class="bm-mini-pill ${i === 1 ? 'active' : ''}" data-ba-tex="${t.id}">${L(t.name)}</button>`
-                ).join('')}
-              </div>
-            </div>
-            <div class="bm-ba-canvas-wrap">
-              <canvas id="bm-ba-canvas" aria-label="Before and after mesh displacement comparison"></canvas>
-            </div>
-            <input type="range" id="bm-ba-slider" min="4" max="96" value="50" class="bm-gold-slider" aria-label="Before After split position" />
-          </div>
-
-          <div class="bm-worker-cards">
-            <div class="bm-worker-item">
-              <strong>100% Local Web Workers</strong>
-              <p>${
-                isEn
-                  ? 'previewWorker, exportWorker, outlineWrapWorker & stepWorker run off the main UI thread — zero cloud upload, instant privacy.'
-                  : '獨立 previewWorker / exportWorker / outlineWrapWorker / stepWorker 多執行緒運算，零雲端上傳、不卡死畫面。'
-              }</p>
-            </div>
-            <div class="bm-worker-item">
-              <strong>STL · OBJ · 3MF · STEP</strong>
-              <p>${
-                isEn
-                  ? 'Direct CAD B-Rep STEP tessellation, multi-layer surface paint masking, overhang protection (-Z lock), and watertight decimation.'
-                  : '支援 STEP 工程檔直接剖分、局部筆刷遮罩、FDM 免支撐懸垂保護（防止 -Z 下垂）與水密流形減面輸出。'
-              }</p>
-            </div>
-            <button type="button" id="bm-chapter-open-studio" class="bm-cta-gold">
-              ${C('handoffBtn')}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Chapter 05: Physical Dual Editions & 3-Step Mounting Guide -->
-      <section id="bm-sec-editions" class="bm-chapter">
-        <div class="bm-chapter-head">
-          <span class="bm-kicker">05 // PHYSICAL EDITIONS &amp; MOUNTING GUIDE</span>
-          <h2>${isEn ? 'Two Physical Editions & 3-Step Epiphyte Mounting' : '實體雙版本規格與 3 步驟水苔上板指南'}</h2>
-        </div>
-
-        <div class="bm-editions-grid">
-          <article class="bm-edition-card">
-            ${renderPhotoSlot(PHOTO_SLOTS.multiEditionPhoto, 'multi', curLangKey())}
-            <div class="bm-edition-body">
-              <span class="bm-edition-tag">FLAGSHIP MULTI-MATERIAL</span>
-              <h3>Multi-Material Edition</h3>
-              <p class="bm-edition-spec">PA6-CF / PLA-CF / PLA-Wood  ·  H 330 mm × Ø 90 mm  ·  ~350 g <em>(${isEn ? 'est.' : '概念估算'})</em></p>
-              <p>${
-                isEn
-                  ? 'Engineered for mature Platycerium and epiphytic orchids requiring maximum structural overhang resistance and tri-zone moisture buffering.'
-                  : '專為鹿角蕨與氣生根蘭花打造的三段多材料旗艦版，整合碳纖高剛性冠部、苔蘚綠呼吸晶格與溫潤木質親水底座。'
-              }</p>
-              <button type="button" class="bm-outline-btn" data-preview-edition="multi-ed">
-                ${isEn ? '↑ Preview Multi-Material in 3D Stage' : '↑ 在上方 3D 展台預覽此版本'}
-              </button>
-            </div>
-          </article>
-
-          <article class="bm-edition-card">
-            ${renderPhotoSlot(PHOTO_SLOTS.monoEditionPhoto, 'mono', curLangKey())}
-            <div class="bm-edition-body">
-              <span class="bm-edition-tag moss">COMPACT MONO-MATERIAL</span>
-              <h3>Mono-Material Edition</h3>
-              <p class="bm-edition-spec">PLA-CF Matcha Moss  ·  H 220 mm × Ø 110 mm  ·  ~260 g <em>(${isEn ? 'est.' : '概念估算'})</em></p>
-              <p>${
-                isEn
-                  ? 'Single-extruder supportless print with wide Ø110 mm stability — zero purge waste, accessible on any desktop FDM 3D printer.'
-                  : '單噴頭免換料零廢料設計，寬口徑低重心比例極度穩固，任何單色桌面級 FDM 3D 列印機皆可直接無支撐印製。'
-              }</p>
-              <button type="button" class="bm-outline-btn" data-preview-edition="mono-ed">
-                ${isEn ? '↑ Preview Mono-Material in 3D Stage' : '↑ 在上方 3D 展台預覽此版本'}
-              </button>
-            </div>
-          </article>
-        </div>
-
-        <div class="bm-mounting-guide">
-          <h3>${isEn ? '3-Step Clean Desktop Mounting Guide' : '3 步驟潔淨上板與照護流程'}</h3>
-          <div class="bm-mount-steps">
-            <div class="bm-mount-card">
-              <span class="bm-mount-num">01</span>
-              <h4>${isEn ? 'Core Mineral & Sphagnum Bedding' : '核心輕石與微濕水苔鋪墊'}</h4>
-              <p>${
-                isEn
-                  ? 'Place coarse pumice in the lower drainage core for ballast, then press pre-soaked New Zealand sphagnum moss onto the upper front saddle.'
-                  : '於底部核心置入少量輕石增加配重與排水，再將微濕水苔鋪設於中上段前側凹槽，切勿塞滿中央 Gyroid 呼吸煙囪。'
-              }</p>
-            </div>
-            <div class="bm-mount-card">
-              <span class="bm-mount-num">02</span>
-              <h4>${isEn ? 'Anchor-Pore Tie-Down (Zero Nails)' : '穿過預留錨定孔無釘綁附'}</h4>
-              <p>${
-                isEn
-                  ? 'Thread clear nylon line through the macro anchor apertures around the shield-frond base — no rusty screws or wooden staples required.'
-                  : '利用柱體兩側預留的大尺度錨定孔直接穿過透明魚線或植物綁帶固定根球，完全免釘槍、免鐵絲生鏽困擾。'
-              }</p>
-            </div>
-            <div class="bm-mount-card">
-              <span class="bm-mount-num">03</span>
-              <h4>${isEn ? 'Top Percolation & Chimney Breathing' : '頂部澆透 × 集水盤潔淨歸位'}</h4>
-              <p>${
-                isEn
-                  ? 'Pour water gently into the top crown opening; excess drains into the detachable tray while bottom 360° intakes circulate fresh air.'
-                  : '日常可直接由頂部開口緩緩注水潤透水苔，多餘水分自動匯入底部集水盤，搭配底部 360° 進氣晶格維持根區清爽呼吸。'
-              }</p>
-            </div>
-          </div>
-        </div>
+        <table class="bm-ledger-table">
+          <thead>
+            <tr>
+              <th>EDITION</th>
+              <th>${isEn ? 'ROLE' : '定位'}</th>
+              <th>${isEn ? 'DIMENSIONS & MATERIAL' : '尺寸與材質說明'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bm-td-code">MONO</td>
+              <td class="bm-td-title">${isEn ? 'Bio Mesh Standard Column (Product)' : 'Bio Mesh 單一材質標準柱體（產品本體）'}</td>
+              <td class="bm-td-desc">${isEn ? 'Single-material supportless print · H 220 × Ø 110 mm · Full-column biomimetic surface relief.' : '全柱單一材質一體無支撐列印 · H 220 × Ø 110 mm · 整根柱體套用單一仿生表面微結構。'}</td>
+            </tr>
+            <tr>
+              <td class="bm-td-code">REF</td>
+              <td class="bm-td-title">${isEn ? 'Tri-Zone Exhibition Example' : '三段多材料展示範例（概念展示）'}</td>
+              <td class="bm-td-desc">${isEn ? 'Exhibition reference demonstrating multi-filament zoning (PA6-CF / PLA-CF / PLA-Wood · H 330 × Ø 90 mm).' : '僅作為展覽機能分區概念展示範例（PA6-CF / PLA-CF / PLA-Wood · H 330 × Ø 90 mm）。'}</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     `;
-
-    // Wire Before/After interactive canvas
-    beforeAfterCtrl = initBeforeAfterComparison(
-      document.getElementById('bm-ba-canvas'),
-      document.getElementById('bm-ba-slider'),
-      container.querySelectorAll('[data-ba-tex]'),
-      curLangKey
-    );
-
-    // Wire chapter CTA buttons
-    document.getElementById('bm-chapter-open-studio')?.addEventListener('click', () => triggerStudioHandoff());
-    container.querySelectorAll('[data-preview-edition]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        appState.modelId = btn.dataset.previewEdition;
-        appState.userOverrodeModel = true;
-        stage.setModel(appState.modelId);
-        updateConfiguratorRecommendation(false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    });
   }
 
-  // ── Biomimetic Macro Loupe Overlay Renderer ──────────────────────────────
-  const loupeEl = document.getElementById('bm-macro-loupe');
-  const loupeCanvas = document.getElementById('bm-loupe-canvas');
-
-  function renderMacroLoupeAt(clientX, clientY) {
-    if (!appState.loupeEnabled || !loupeEl || !loupeCanvas) return;
-    const hit = stage.raycastForLoupe(clientX, clientY);
-    if (!hit) {
-      loupeEl.classList.add('hidden');
-      return;
-    }
-
-    loupeEl.classList.remove('hidden');
-    const padX = Math.min(hit.localX + 22, (canvas.clientWidth || 800) - 290);
-    const padY = Math.max(16, hit.localY - 130);
-    loupeEl.style.transform = `translate3d(${Math.max(12, padX)}px, ${padY}px, 0)`;
-
-    const texMeta = BIOMIMETIC_TEXTURES.find((t) => t.id === appState.textureId) || BIOMIMETIC_TEXTURES[0];
-    const texSet = getBiomimeticTextureSet(texMeta.id);
-
-    // Draw zoomed micro-relief + cross-section elevation curve inside loupe canvas!
-    const ctx = loupeCanvas.getContext('2d');
-    const S = 128;
-    loupeCanvas.width = S;
-    loupeCanvas.height = S;
-    const srcX = Math.floor((((hit.uv.x % 1) + 1) % 1) * (texSet.size - 64));
-    const srcY = Math.floor((((hit.uv.y % 1) + 1) % 1) * (texSet.size - 64));
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(texSet.normalCanvas, srcX, srcY, 64, 64, 0, 0, S, S);
-
-    // Overlay real height profile waveform across center of optical reticle
-    ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i < 48; i++) {
-      const hx = (srcX + i) % texSet.size;
-      const hy = (srcY + 32) % texSet.size;
-      const hv = texSet.heights[hy * texSet.size + hx];
-      const px = (i / 47) * S;
-      const py = S * 0.78 - hv * 28;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    const titleEl = document.getElementById('bm-loupe-title');
-    const descEl = document.getElementById('bm-loupe-desc');
-    if (titleEl) titleEl.textContent = L(texMeta.loupeTitle);
-    if (descEl) descEl.textContent = L(texMeta.loupeNote);
-  }
-
-  // ── Seamless Studio Handoff (`以此配置建立列印模型（帶入 Studio）`) ────────
+  // ── Seamless Studio Handoff ──────────────────────────────────────────────
   function renderStudioHandoffBanner(rec) {
     const banner = document.getElementById('studio-handoff-banner');
     const items = document.getElementById('studio-handoff-items');
@@ -1055,23 +741,20 @@ export function initShowcaseApp(studioBridge) {
     const ampStr = `${(rec.texture.studioAmplitude ?? 0.85).toFixed(2)} mm`;
     items.innerHTML = isEn
       ? `
-        <span class="sh-chip sh-origin"><strong>Source:</strong> Bio Mesh / ${L(rec.plant.name)}</span>
-        <span class="sh-chip"><strong>Model:</strong> ${L(rec.model.badge)}</span>
-        <span class="sh-chip"><strong>Relief:</strong> ${L(rec.texture.name)}</span>
-        <span class="sh-chip"><strong>Height:</strong> ${ampStr}</span>
+        <span class="sh-chip"><strong>SOURCE:</strong> Bio Mesh / ${L(rec.plant.name)}</span>
+        <span class="sh-chip"><strong>SURFACE:</strong> ${L(rec.texture.name)}</span>
+        <span class="sh-chip"><strong>HEIGHT:</strong> ${ampStr}</span>
       `
       : `
-        <span class="sh-chip sh-origin"><strong>來源：</strong>Bio Mesh／${L(rec.plant.name)}</span>
-        <span class="sh-chip"><strong>模型：</strong>${L(rec.model.badge)}</span>
-        <span class="sh-chip"><strong>紋理：</strong>${L(rec.texture.name)}</span>
-        <span class="sh-chip"><strong>高度：</strong>${ampStr}</span>
+        <span class="sh-chip"><strong>來源：</strong>Bio Mesh／${L(rec.plant.name)}</span>
+        <span class="sh-chip"><strong>表面材質：</strong>${L(rec.texture.name)}</span>
+        <span class="sh-chip"><strong>位移高度：</strong>${ampStr}</span>
       `;
-    if (backBtn) backBtn.textContent = isEn ? '← Back to Showcase' : '← 返回展場';
+    if (backBtn) backBtn.textContent = isEn ? '← BACK TO SHOWCASE' : '← 返回展場';
     banner.classList.remove('hidden');
   }
 
   async function triggerStudioHandoff() {
-    soundEngine.playUiTick(560);
     const rec = computeEcologicalRecommendation({
       plantId: appState.plantId,
       lightId: appState.lightId,
@@ -1080,12 +763,11 @@ export function initShowcaseApp(studioBridge) {
       textureId: appState.textureId,
     });
 
-    // Export current Showcase substrate into a real binary STL File so Studio opens WITH the model ready!
     let stlFile = null;
     try {
       stlFile = stage.exportSubstrateAsSTLFile();
     } catch (e) {
-      console.warn('Could not serialize procedural substrate for Studio handoff:', e);
+      console.warn('Could not serialize substrate for Studio handoff:', e);
     }
 
     renderStudioHandoffBanner(rec);
@@ -1102,66 +784,66 @@ export function initShowcaseApp(studioBridge) {
     }
   }
 
-  // ── Recipe Poster Modal Controller ───────────────────────────────────────
-  async function openRecipePosterModal() {
-    soundEngine.playShutter();
-    const modal = document.getElementById('bm-poster-modal');
-    const posterCanvas = document.getElementById('bm-poster-canvas');
-    if (!modal || !posterCanvas) return;
-
-    modal.classList.remove('hidden');
-    const snapshotDataUrl = stage.captureSnapshotDataURL();
-    const rec = updateConfiguratorRecommendation(false);
-    const sceneCfg = SCENES_MANIFEST.find((s) => s.id === appState.sceneId) || SCENES_MANIFEST[0];
-    const shareUrl = buildShareUrl();
-
-    const urlInput = document.getElementById('bm-share-url-input');
-    if (urlInput) urlInput.value = shareUrl;
-
-    await renderRecipePoster(posterCanvas, {
-      orientation: appState.posterOrientation,
-      lang: curLangKey(),
-      snapshotDataUrl,
-      recommendation: rec,
-      sceneConfig: sceneCfg,
-      timeHours: appState.timeHours,
-      shareUrl,
+  function renderStaticCopy() {
+    document.querySelectorAll('[data-bm-copy]').forEach((el) => {
+      const k = el.dataset.bmCopy;
+      if (k) el.textContent = C(k);
     });
+    const isEn = curLangKey() === 'en';
+    document.getElementById('bm-lang-zh')?.classList.toggle('active', !isEn);
+    document.getElementById('bm-lang-en')?.classList.toggle('active', isEn);
+
+    const hotspotsLayer = document.getElementById('bm-hotspots-layer');
+    if (hotspotsLayer) {
+      hotspotsLayer.innerHTML = Object.entries(HOTSPOT_DEFS)
+        .map(([id, copy]) => {
+          const [title, desc] = copy[curLangKey()] || copy['zh-TW'];
+          return `
+            <div class="bm-hotspot" data-hotspot-id="${id}">
+              <span class="bm-hotspot-dot"></span>
+              <div class="bm-hotspot-card">
+                <strong>${title}</strong>
+                <p>${desc}</p>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+    renderWizardStep();
+    renderResearchLedger();
   }
 
-  // ── Event Delegation & Interactive Controls Wiring ───────────────────────
   function wireEvents() {
-    // Global activity resets 45s Attract Mode idle timer
     ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach((evt) => {
       window.addEventListener(evt, () => stage.noteUserInteraction(), { passive: true });
     });
 
-    // Top Floating Navbar Mode Switcher (with full ARIA tablist keyboard navigation)
+    // Mode tabs + keyboard ARIA tablist navigation
     const modeTabs = [
       document.getElementById('nav-mode-showcase'),
       document.getElementById('nav-mode-studio'),
     ].filter(Boolean);
     document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
     document.getElementById('nav-mode-studio')?.addEventListener('click', () => setAppMode('studio'));
-    document.getElementById('bm-mode-select')?.addEventListener('change', (e) => {
-      setAppMode(e.target.value);
-    });
     modeTabs.forEach((tab, idx) => {
       tab.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+        if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
           e.preventDefault();
           const nextIdx =
             e.key === 'Home' ? 0 :
             e.key === 'End' ? modeTabs.length - 1 :
             (idx + (e.key === 'ArrowRight' ? 1 : -1) + modeTabs.length) % modeTabs.length;
-          const nextTab = modeTabs[nextIdx];
-          nextTab.focus();
-          setAppMode(nextTab.id === 'nav-mode-studio' ? 'studio' : 'showcase');
+          modeTabs[nextIdx].focus();
+          setAppMode(modeTabs[nextIdx].id === 'nav-mode-studio' ? 'studio' : 'showcase');
         }
       });
     });
 
-    // Studio Handoff Banner controls & Studio collapsible Masking section
+    // Language switch
+    document.getElementById('bm-lang-zh')?.addEventListener('click', () => setLang('zh-TW'));
+    document.getElementById('bm-lang-en')?.addEventListener('click', () => setLang('en'));
+
+    // Studio banner & Studio collapsible Masking section
     document.getElementById('studio-handoff-back')?.addEventListener('click', () => setAppMode('showcase'));
     document.getElementById('studio-handoff-dismiss')?.addEventListener('click', () => {
       document.getElementById('studio-handoff-banner')?.classList.add('hidden');
@@ -1185,236 +867,74 @@ export function initShowcaseApp(studioBridge) {
       }
     });
 
-    // Explicit "Apply Suggestion" button in Ecological Compatibility card
-    document.getElementById('bm-apply-rec-btn')?.addEventListener('click', () => {
-      soundEngine.playUiTick(520);
-      updateConfiguratorRecommendation(true);
-    });
-
-    // Inline "Simulate Watering Now" button inside Step 1 Irrigation Plan
-    document.getElementById('bm-water-sim-inline-btn')?.addEventListener('click', () => {
-      stage.triggerWatering();
-      soundEngine.playWaterSequence();
-    });
-
-    // Top Navbar Quick Bilingual Switch (`繁中` / `EN`)
-    document.getElementById('bm-lang-zh')?.addEventListener('click', () => setLang('zh-TW'));
-    document.getElementById('bm-lang-en')?.addEventListener('click', () => setLang('en'));
-
-    // Web Audio Sound Toggle
-    const soundBtn = document.getElementById('bm-sound-toggle');
-    soundBtn?.addEventListener('click', () => {
-      const on = soundEngine.toggle();
-      soundBtn.classList.toggle('active', on);
-      soundBtn.setAttribute('aria-pressed', String(on));
-      soundBtn.textContent = on ? '🔊' : '🔇';
-    });
-
-    // Attract Mode Toggle
-    const attractToggleBtn = document.getElementById('bm-attract-toggle');
-    attractToggleBtn?.addEventListener('click', () => {
-      const next = !stage.state.attractEnabled;
-      stage.setAttractEnabled(next);
-      attractToggleBtn.classList.toggle('active', next);
-      attractToggleBtn.setAttribute('aria-pressed', String(next));
-    });
-
-    // Delegated clicks inside Showcase Configurator
-    showcaseRoot.addEventListener('click', (e) => {
-      const plantBtn = e.target.closest('[data-plant-id]');
-      if (plantBtn) {
-        soundEngine.playUiTick(380);
-        appState.plantId = plantBtn.dataset.plantId;
-        stage.setPlant(appState.plantId);
-        // Never silently overwrite user's chosen model/texture — show explicit recommendation instead!
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const lightBtn = e.target.closest('[data-light-id]');
-      if (lightBtn) {
-        soundEngine.playUiTick(420);
-        appState.lightId = lightBtn.dataset.lightId;
-        // Directly drive real 3D ambient light, directional key, grow-light spotlight, and exposure!
-        stage.setLightProfile(appState.lightId);
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const waterBtn = e.target.closest('[data-water-id]');
-      if (waterBtn) {
-        soundEngine.playUiTick(420);
-        appState.waterId = waterBtn.dataset.waterId;
-        // Irrigation plan updates care advice & score only (live watering is triggered explicitly)
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const sceneBtn = e.target.closest('[data-scene-id]');
-      if (sceneBtn) {
-        soundEngine.playUiTick(350);
-        appState.sceneId = sceneBtn.dataset.sceneId;
-        stage.setSceneEnvironment(appState.sceneId, true);
-        appState.timeHours = stage.state.timeHours;
-        const ts = document.getElementById('bm-time-slider');
-        const td = document.getElementById('bm-time-display');
-        if (ts) ts.value = String(appState.timeHours);
-        if (td) td.textContent = formatTimeClock(appState.timeHours);
-        // Auto-enable Phosphorescent Glow Accent when switching into Midnight Museum Spotlight!
-        if (appState.sceneId === 'museum') {
-          const pChk = document.getElementById('bm-phosphor-chk');
-          if (pChk && !pChk.checked) {
-            pChk.checked = true;
-            stage.setPhosphorGlow(true);
-          }
-        }
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const modelBtn = e.target.closest('[data-model-id]');
-      if (modelBtn) {
-        soundEngine.playUiTick(310);
-        appState.modelId = modelBtn.dataset.modelId;
-        appState.userOverrodeModel = true;
-        stage.setModel(appState.modelId);
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const texBtn = e.target.closest('[data-tex-id]');
-      if (texBtn) {
-        soundEngine.playUiTick(460);
-        appState.textureId = texBtn.dataset.texId;
-        appState.userOverrodeTex = true;
-        stage.setBiomimeticTexture(appState.textureId);
-        beforeAfterCtrl?.setTexture(appState.textureId);
-        updateConfiguratorRecommendation(false);
-        return;
-      }
-
-      const timePreset = e.target.closest('[data-time-preset]');
-      if (timePreset) {
-        soundEngine.playUiTick(490);
-        const h = Number(timePreset.dataset.timePreset);
-        appState.timeHours = h;
-        stage.setTimeOfDay(h, true);
-        const ts = document.getElementById('bm-time-slider');
-        const td = document.getElementById('bm-time-display');
-        if (ts) ts.value = String(h);
-        if (td) td.textContent = formatTimeClock(h);
-        const pChk = document.getElementById('bm-phosphor-chk');
-        if (pChk) {
-          const wantNightGlow = h >= 21 || h <= 5;
-          if (wantNightGlow && !pChk.checked) {
-            pChk.checked = true;
-            stage.setPhosphorGlow(true);
-          } else if (!wantNightGlow && pChk.checked && appState.sceneId !== 'museum') {
-            pChk.checked = false;
-            stage.setPhosphorGlow(false);
-          }
-        }
-        syncUrlSilently();
+    // Wizard step navigation (BACK / NEXT / progress bar)
+    document.getElementById('bm-btn-back')?.addEventListener('click', () => {
+      if (appState.step > 1) {
+        appState.step--;
+        renderWizardStep();
       }
     });
-
-    // Preserve 3MF Embedded Colors checkbox
-    document.getElementById('bm-preserve-color-chk')?.addEventListener('change', (e) => {
-      stage.setPreserve3mfColors(e.target.checked);
+    document.getElementById('bm-btn-next')?.addEventListener('click', () => {
+      if (appState.step < 4) {
+        appState.step++;
+      } else {
+        appState.step = 1;
+      }
+      renderWizardStep();
+    });
+    document.querySelectorAll('[data-goto-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.step = Number(btn.dataset.gotoStep) || 1;
+        renderWizardStep();
+      });
     });
 
-    // Circadian Time Slider
-    const timeSlider = document.getElementById('bm-time-slider');
-    const timeDisplay = document.getElementById('bm-time-display');
-    timeSlider?.addEventListener('input', () => {
-      appState.timeHours = Number(timeSlider.value);
-      stage.setTimeOfDay(appState.timeHours);
-      if (timeDisplay) timeDisplay.textContent = formatTimeClock(appState.timeHours);
-      syncUrlSilently();
-    });
-
-    // Phosphorescent Nightlight Toggle
-    document.getElementById('bm-phosphor-chk')?.addEventListener('change', (e) => {
-      soundEngine.playUiTick(540);
-      stage.setPhosphorGlow(e.target.checked);
-    });
-
-    // Watering Simulation & Bottom Chimney Ventilation
+    // Corner 3D Simulation & Utility buttons
     document.getElementById('bm-water-sim-btn')?.addEventListener('click', () => {
       stage.triggerWatering();
       soundEngine.playWaterSequence();
     });
-
     const ventBtn = document.getElementById('bm-vent-sim-btn');
     ventBtn?.addEventListener('click', () => {
       const next = !stage.state.ventilation;
       stage.setVentilation(next);
       ventBtn.classList.toggle('active', next);
       ventBtn.setAttribute('aria-pressed', String(next));
-      soundEngine.playAirflowChime(next);
+    });
+    document.getElementById('bm-snapshot-btn')?.addEventListener('click', () => {
+      const url = stage.captureSnapshotDataURL();
+      if (!url) return;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BioMesh-${appState.plantId}-${appState.textureId}.png`;
+      a.click();
     });
 
-    // Architectural Cutaway Slider + Axis Switcher
-    const cutSlider = document.getElementById('bm-cutaway-slider');
-    const cutAxisBtn = document.getElementById('bm-cutaway-axis');
-    cutSlider?.addEventListener('input', () => {
-      const amt = Number(cutSlider.value) / 100;
-      stage.setCutaway(amt, stage.state.cutAxis);
-    });
-    cutAxisBtn?.addEventListener('click', () => {
-      const nextAxis = stage.state.cutAxis === 'y' ? 'x' : 'y';
-      cutAxisBtn.textContent = curLangKey() === 'en'
-        ? (nextAxis === 'y' ? 'Y Vert' : 'X Slice')
-        : (nextAxis === 'y' ? 'Y 垂直' : 'X 縱剖');
-      if (Number(cutSlider?.value || 0) === 0 && cutSlider) cutSlider.value = '48';
-      stage.setCutaway(Number(cutSlider?.value || 48) / 100, nextAxis);
-      soundEngine.playUiTick(410);
-    });
-
-    // Exploded View Slider
-    const expSlider = document.getElementById('bm-explode-slider');
-    expSlider?.addEventListener('input', () => {
-      stage.setExplode(Number(expSlider.value) / 100);
-    });
-
-    // View Tools Dropdown Menu (groups Hotspots, Loupe, Scale Prop, HD Capture cleanly)
-    const viewToolsToggle = document.getElementById('bm-view-tools-toggle');
-    const viewToolsMenu = document.getElementById('bm-view-tools-menu');
-    const viewToolsBadge = document.getElementById('bm-view-tools-badge');
-    const syncViewToolsBadge = () => {
-      const activeCount =
-        (stage.state.showHotspots ? 1 : 0) +
-        (appState.loupeEnabled ? 1 : 0) +
-        (stage.state.showScaleProp ? 1 : 0);
-      if (viewToolsBadge) {
-        viewToolsBadge.textContent = String(activeCount);
-        viewToolsBadge.classList.toggle('hidden', activeCount === 0);
-      }
-      viewToolsToggle?.classList.toggle('active', activeCount > 0);
+    // Collapsible ADV menu (Hotspots, Scale Prop, Cutaway, Explode, Quality)
+    const advToggle = document.getElementById('bm-adv-toggle');
+    const advMenu = document.getElementById('bm-adv-menu');
+    const closeAdv = () => {
+      advMenu?.classList.add('hidden');
+      advToggle?.setAttribute('aria-expanded', 'false');
     };
-    const closeViewToolsMenu = () => {
-      viewToolsMenu?.classList.add('hidden');
-      viewToolsToggle?.setAttribute('aria-expanded', 'false');
-    };
-    viewToolsToggle?.addEventListener('click', (e) => {
+    advToggle?.addEventListener('click', (e) => {
       e.stopPropagation();
-      const willOpen = viewToolsMenu?.classList.contains('hidden');
-      viewToolsMenu?.classList.toggle('hidden', !willOpen);
-      viewToolsToggle.setAttribute('aria-expanded', String(!!willOpen));
+      const willOpen = advMenu?.classList.contains('hidden');
+      advMenu?.classList.toggle('hidden', !willOpen);
+      advToggle.setAttribute('aria-expanded', String(!!willOpen));
     });
     document.addEventListener('click', (e) => {
-      if (viewToolsMenu && !viewToolsMenu.classList.contains('hidden') && !e.target.closest('.bm-view-tools-wrap')) {
-        closeViewToolsMenu();
+      if (advMenu && !advMenu.classList.contains('hidden') && !e.target.closest('.bm-adv-wrap')) {
+        closeAdv();
       }
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && viewToolsMenu && !viewToolsMenu.classList.contains('hidden')) {
-        closeViewToolsMenu();
-        viewToolsToggle?.focus();
+      if (e.key === 'Escape' && advMenu && !advMenu.classList.contains('hidden')) {
+        closeAdv();
+        advToggle?.focus();
       }
     });
 
-    // 3D Hotspots Toggle
     const hotspotsBtn = document.getElementById('bm-hotspots-btn');
     hotspotsBtn?.addEventListener('click', () => {
       const next = !stage.state.showHotspots;
@@ -1422,49 +942,23 @@ export function initShowcaseApp(studioBridge) {
       hotspotsBtn.classList.toggle('active', next);
       hotspotsBtn.setAttribute('aria-checked', String(next));
       document.getElementById('bm-hotspots-layer')?.classList.toggle('hidden', !next);
-      syncViewToolsBadge();
-      soundEngine.playUiTick(440);
     });
 
-    // Biomimetic Macro Loupe Toggle & Pointer Tracking
-    const loupeBtn = document.getElementById('bm-loupe-btn');
-    loupeBtn?.addEventListener('click', () => {
-      appState.loupeEnabled = !appState.loupeEnabled;
-      loupeBtn.classList.toggle('active', appState.loupeEnabled);
-      loupeBtn.setAttribute('aria-checked', String(appState.loupeEnabled));
-      if (!appState.loupeEnabled) loupeEl?.classList.add('hidden');
-      syncViewToolsBadge();
-      soundEngine.playUiTick(510);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (appState.loupeEnabled) renderMacroLoupeAt(e.clientX, e.clientY);
-    });
-    canvas.addEventListener('pointerleave', () => loupeEl?.classList.add('hidden'));
-
-    // Physical Scale Prop (Mug + 330mm Brass Ruler)
     const scaleBtn = document.getElementById('bm-scale-prop-btn');
     scaleBtn?.addEventListener('click', () => {
       const next = !stage.state.showScaleProp;
       stage.setScalePropVisible(next);
       scaleBtn.classList.toggle('active', next);
       scaleBtn.setAttribute('aria-checked', String(next));
-      syncViewToolsBadge();
-      soundEngine.playUiTick(370);
     });
 
-    // 1-Click HD Viewport Screenshot Download
-    document.getElementById('bm-snapshot-btn')?.addEventListener('click', () => {
-      closeViewToolsMenu();
-      soundEngine.playShutter();
-      const url = stage.captureSnapshotDataURL();
-      if (!url) return;
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `BioMesh-3D-${appState.plantId}-${appState.sceneId}.png`;
-      a.click();
+    document.getElementById('bm-cutaway-slider')?.addEventListener('input', (e) => {
+      stage.setCutaway(Number(e.target.value) / 100, 'y');
+    });
+    document.getElementById('bm-explode-slider')?.addEventListener('input', (e) => {
+      stage.setExplode(Number(e.target.value) / 100);
     });
 
-    // Hybrid Rendering Quality Mode Selector (Performance / Balanced / Ultra / Showcase)
     const syncQualityButtons = () => {
       const cur = stage.getQualityMode();
       document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
@@ -1475,137 +969,99 @@ export function initShowcaseApp(studioBridge) {
     };
     document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextMode = stage.setQualityMode(btn.dataset.qualityMode);
-        appState.qualityMode = nextMode;
+        appState.qualityMode = stage.setQualityMode(btn.dataset.qualityMode);
         syncQualityButtons();
-        soundEngine.playUiTick(460);
       });
     });
     syncQualityButtons();
 
-    // Panel Collapse Toggle (so visitors can enjoy 100% unobstructed full-bleed 3D stage!)
-    const collapseBtn = document.getElementById('bm-panel-collapse');
-    const stageShell = document.getElementById('bm-hero-stage');
-    collapseBtn?.addEventListener('click', () => {
-      appState.panelCollapsed = !appState.panelCollapsed;
-      stageShell?.classList.toggle('panel-collapsed', appState.panelCollapsed);
-      collapseBtn.textContent = appState.panelCollapsed ? C('expandPanelBtn') : C('collapsePanelBtn');
-      setTimeout(() => stage.resize(), 260);
-    });
-
-    // Mobile Touch Scroll Guard (prevents OrbitControls from hijacking vertical page scroll on smartphones!)
-    const touchGuardBtn = document.getElementById('bm-mobile-touch-guard');
-    const syncMobileTouchGuard = () => {
-      if (window.innerWidth >= 768) {
-        stage.controls.enabled = true;
-        touchGuardBtn?.classList.add('hidden');
-        canvas.style.touchAction = 'none';
+    // Delegated wizard clicks & inputs
+    const wizardBody = document.getElementById('bm-wizard-body');
+    wizardBody?.addEventListener('click', async (e) => {
+      const plantBtn = e.target.closest('[data-plant-id]');
+      if (plantBtn) {
+        appState.plantId = plantBtn.dataset.plantId;
+        stage.setPlant(appState.plantId);
+        renderWizardStep();
         return;
       }
-      touchGuardBtn?.classList.remove('hidden');
-      stage.controls.enabled = appState.mobileOrbitUnlocked;
-      canvas.style.touchAction = appState.mobileOrbitUnlocked ? 'none' : 'pan-y';
-      canvas.style.pointerEvents = appState.mobileOrbitUnlocked ? 'auto' : 'none';
-      if (touchGuardBtn) {
-        touchGuardBtn.textContent = appState.mobileOrbitUnlocked ? C('touchGuardActive') : C('touchGuardLocked');
-        touchGuardBtn.classList.toggle('active', appState.mobileOrbitUnlocked);
+
+      const texBtn = e.target.closest('[data-tex-id]');
+      if (texBtn) {
+        appState.textureId = texBtn.dataset.texId;
+        stage.setBiomimeticTexture(appState.textureId);
+        renderWizardStep();
+        return;
       }
-    };
-    touchGuardBtn?.addEventListener('click', () => {
-      appState.mobileOrbitUnlocked = !appState.mobileOrbitUnlocked;
-      syncMobileTouchGuard();
-    });
-    window.addEventListener('resize', syncMobileTouchGuard);
-    syncMobileTouchGuard();
 
-    // Drag & Drop or File Input for Local .3mf / .stl / .obj / .glb right onto Showcase Stage!
-    const localInput = document.getElementById('bm-local-model-input');
-    localInput?.addEventListener('change', (e) => {
-      const f = e.target.files?.[0];
-      if (f) {
-        appState.userOverrodeModel = true;
-        stage.setModel(f);
+      const sceneBtn = e.target.closest('[data-scene-id]');
+      if (sceneBtn) {
+        appState.sceneId = sceneBtn.dataset.sceneId;
+        stage.setSceneEnvironment(appState.sceneId, true);
+        appState.timeHours = stage.state.timeHours;
+        renderWizardStep();
+        return;
       }
-      localInput.value = '';
-    });
 
-    const stageViewport = document.getElementById('bm-stage-viewport');
-    stageViewport?.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      stageViewport.classList.add('drag-over');
-    });
-    stageViewport?.addEventListener('dragleave', () => stageViewport.classList.remove('drag-over'));
-    stageViewport?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      stageViewport.classList.remove('drag-over');
-      const f = e.dataTransfer?.files?.[0];
-      if (f && /\.(3mf|stl|obj|glb|gltf)$/i.test(f.name)) {
-        appState.userOverrodeModel = true;
-        stage.setModel(f);
+      const lightBtn = e.target.closest('[data-light-id]');
+      if (lightBtn) {
+        appState.lightId = lightBtn.dataset.lightId;
+        stage.setLightProfile(appState.lightId);
+        renderWizardStep();
+        return;
       }
-    });
 
-    // Recipe Poster Modal & Studio Handoff Buttons
-    document.getElementById('bm-open-poster-btn')?.addEventListener('click', openRecipePosterModal);
-    document.getElementById('bm-handoff-studio-btn')?.addEventListener('click', triggerStudioHandoff);
+      const waterBtn = e.target.closest('[data-water-id]');
+      if (waterBtn) {
+        appState.waterId = waterBtn.dataset.waterId;
+        renderWizardStep();
+        return;
+      }
 
-    document.getElementById('bm-poster-close')?.addEventListener('click', () => {
-      document.getElementById('bm-poster-modal')?.classList.add('hidden');
-    });
-    document.getElementById('bm-poster-modal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'bm-poster-modal') e.currentTarget.classList.add('hidden');
-    });
+      const timePreset = e.target.closest('[data-time-preset]');
+      if (timePreset) {
+        appState.timeHours = Number(timePreset.dataset.timePreset);
+        stage.setTimeOfDay(appState.timeHours, true);
+        renderWizardStep();
+        return;
+      }
 
-    document.querySelectorAll('[data-poster-orient]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-poster-orient]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        appState.posterOrientation = btn.dataset.posterOrient;
-        openRecipePosterModal();
-      });
-    });
+      if (e.target.closest('#bm-handoff-studio-btn')) {
+        triggerStudioHandoff();
+        return;
+      }
 
-    document.getElementById('bm-poster-download')?.addEventListener('click', () => {
-      const c = document.getElementById('bm-poster-canvas');
-      if (!c) return;
-      const a = document.createElement('a');
-      a.href = c.toDataURL('image/png');
-      a.download = `BioMesh-Recipe-${appState.plantId}-${appState.posterOrientation}.png`;
-      a.click();
-    });
-
-    document.getElementById('bm-copy-share-url')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      const url = buildShareUrl();
-      try {
-        await navigator.clipboard.writeText(url);
-        const orig = btn.textContent;
-        btn.textContent = curLangKey() === 'en' ? '✔ Link Copied!' : '✔ 已複製配方連結！';
-        setTimeout(() => { btn.textContent = orig; }, 1800);
-      } catch {
-        document.getElementById('bm-share-url-input')?.select();
+      const copyBtn = e.target.closest('#bm-copy-share-url');
+      if (copyBtn) {
+        const url = buildShareUrl();
+        try {
+          await navigator.clipboard.writeText(url);
+          copyBtn.textContent = C('copiedBtn');
+          setTimeout(() => { copyBtn.textContent = C('copyUrlBtn'); }, 1800);
+        } catch {
+          window.prompt('Copy URL:', url);
+        }
       }
     });
 
-    // React to language changes from either Showcase top pill OR Studio `<select>` dropdown!
-    onLangChange(() => {
-      renderAllStaticAndDynamicMarkup();
-      syncMobileTouchGuard();
-      const collapseBtnEl = document.getElementById('bm-panel-collapse');
-      if (collapseBtnEl) {
-        collapseBtnEl.textContent = appState.panelCollapsed ? C('expandPanelBtn') : C('collapsePanelBtn');
+    wizardBody?.addEventListener('input', (e) => {
+      if (e.target.id === 'bm-time-slider') {
+        const val = Number(e.target.value);
+        appState.timeHours = val;
+        e.target.style.setProperty('--pct', `${((val / 24) * 100).toFixed(1)}%`);
+        const disp = document.getElementById('bm-time-display');
+        if (disp) disp.textContent = formatTimeClock(val);
+        stage.setTimeOfDay(val);
+        syncUrlSilently();
       }
     });
+
+    onLangChange(() => renderStaticCopy());
   }
 
-  renderAllStaticAndDynamicMarkup();
+  renderStaticCopy();
   wireEvents();
   setAppMode(appState.mode);
-
-  const timeDisp = document.getElementById('bm-time-display');
-  const timeSlid = document.getElementById('bm-time-slider');
-  if (timeSlid) timeSlid.value = String(appState.timeHours);
-  if (timeDisp) timeDisp.textContent = formatTimeClock(appState.timeHours);
 
   return { stage, setAppMode };
 }

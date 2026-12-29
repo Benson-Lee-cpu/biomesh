@@ -244,6 +244,11 @@ export class DaylightController {
       bounceLight.intensity = bounceIntensity;
       bounceLight.color.set(isBlueHour || (!isDay && !isMuseum) ? '#B8C4D8' : '#FFF7EB');
     }
+    // Guarantee specimen & plant stay well-lit in every scene/hour (especially dark spotlight & night)
+    if (this.lights.specimenKeyLight) {
+      const darkBoost = isMuseum || isBlueHour || !isDay ? 0.96 : 0.62;
+      this.lights.specimenKeyLight.intensity = darkBoost;
+    }
 
     this.envManager?.setIntensity(envIntensity);
     this.shadowController?.setSoftnessScale(shadowSoftness, baseShadowRadius);

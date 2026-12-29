@@ -72,7 +72,7 @@ export class ShowcaseStage {
 
     // Active state (initialized directly from URL query to avoid double initial model load)
     this.state = {
-      modelId: initialState.modelId || 'multi-ed',
+      modelId: initialState.modelId || 'mono-ed',
       plantId: initialState.plantId || 'platycerium',
       lightId: initialState.lightId || 'bright',
       textureId: initialState.textureId || 'camphor',
@@ -184,9 +184,9 @@ export class ShowcaseStage {
     this.scene.background = new THREE.Color('#232522');
     this.scene.fog = new THREE.FogExp2('#232522', 0.00038);
 
-    // 36° FOV (~50mm interior photography lens), balanced framing so Bio Mesh, mug, lamp, vase & brass mister breathe cleanly
+    // 36° FOV (~50mm interior photography lens), framed so full column + plant crown sit cleanly inside with margin
     this.camera = new THREE.PerspectiveCamera(36, 16 / 10, 4, 4200);
-    this.camera.position.set(195, 252, 715);
+    this.camera.position.set(185, 245, 725);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -234,6 +234,7 @@ export class ShowcaseStage {
         sunLight: this.sunLight,
         hemiLight: this.hemiLight,
         bounceLight: this.bounceLight,
+        specimenKeyLight: this.specimenKeyLight,
         rimLight: this.rimLight,
         lampUpSpot: this.lampUpSpot,
         lampDownSpot: this.lampDownSpot,
@@ -247,6 +248,7 @@ export class ShowcaseStage {
     });
     this._buildWaterSimulation();
     this._buildConvectionSimulation();
+    this._buildBaseLimeParticles();
 
     this.postProcessing = new PostProcessingManager({
       renderer: this.renderer,
@@ -475,6 +477,12 @@ export class ShowcaseStage {
     this.bounceLight.castShadow = false;
     this.scene.add(this.bounceLight);
 
+    // Dedicated specimen key fill ensuring plant & single-material column never turn black in any scene/hour
+    this.specimenKeyLight = new THREE.DirectionalLight(0xf6fbf2, 0.72);
+    this.specimenKeyLight.position.set(120, 290, 340);
+    this.specimenKeyLight.castShadow = false;
+    this.scene.add(this.specimenKeyLight);
+
     // Cool/Neutral architectural rim counter-light to sculpt dark PA6-CF & bark contours
     this.rimLight = new THREE.DirectionalLight(0x9ec5e8, 0.38);
     this.rimLight.position.set(240, 220, -240);
@@ -644,6 +652,44 @@ export class ShowcaseStage {
     this.airflowGroup.add(this._airPoints);
 
     this.scene.add(this.airflowGroup);
+  }
+
+  /**
+   * Signature Visual-effect detail: low-density acid-lime (#B4FF39) pixel
+   * disintegration particles gently drifting upward around the column base.
+   */
+  _buildBaseLimeParticles() {
+    const count = this.isMobile ? 28 : 44;
+    this._baseParticles = [];
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const rad = 48 + Math.random() * 44;
+      const t = Math.random();
+      this._baseParticles.push({
+        ang,
+        rad,
+        t,
+        speed: 0.08 + Math.random() * 0.09,
+        jitter: (Math.random() - 0.5) * 0.4,
+      });
+      pos[i * 3] = Math.cos(ang) * rad;
+      pos[i * 3 + 1] = 6 + t * 72;
+      pos[i * 3 + 2] = Math.sin(ang) * rad;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: new THREE.Color('#B4FF39'),
+      size: 4.2,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    this._baseLimePoints = new THREE.Points(geo, mat);
+    this._baseLimePoints.name = 'BaseLimePixelParticles';
+    this.scene.add(this._baseLimePoints);
   }
 
   noteUserInteraction() {
@@ -827,8 +873,15 @@ export class ShowcaseStage {
   }
 
   _reframeCameraSmooth(sizeMm) {
-    const targetY = Math.max(85, Math.min(200, sizeMm.y * 0.48));
+    const targetY = Math.max(95, Math.min(185, sizeMm.y * 0.56));
     this.controls.target.set(0, targetY, 0);
+    // Keep full plant + column framed cleanly on both desktop and narrow 40vh mobile viewports
+    const aspect = this.camera?.aspect || 1.2;
+    const desiredZ = aspect < 1.15 ? 690 : 620;
+    const desiredY = targetY + 86;
+    if (this.camera && this.camera.position.z > 660) {
+      this.camera.position.set(168, desiredY, desiredZ);
+    }
   }
 
   setBiomimeticTexture(textureId) {
@@ -1178,11 +1231,23 @@ export class ShowcaseStage {
    * Project 3D Architectural Hotspot anchors into 2D viewport coordinates.
    */
   _emitHotspots() {
-    if (!this.state.showHotspots || !this.cb.onHotspotsUpdate || !this.canvas.parentElement) return;
+    if (!this.canvas.parentElement) return;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const H = this.substrateSizeMm.y;
     const R = Math.max(this.substrateSizeMm.x, this.substrateSizeMm.z) * 0.5;
     const exp = this._currentExplode * 55;
+
+    // Project signature 01 Surface Callout anchor on the column side
+    if (this.cb.onSurfaceAnchor) {
+      const anchor = new THREE.Vector3(R * 0.88, H * 0.46, R * 0.28).project(this.camera);
+      this.cb.onSurfaceAnchor({
+        x: (anchor.x * 0.5 + 0.5) * rect.width,
+        y: (-anchor.y * 0.5 + 0.5) * rect.height,
+        visible: anchor.z < 1 && anchor.z > -1,
+      });
+    }
+
+    if (!this.state.showHotspots || !this.cb.onHotspotsUpdate) return;
 
     const anchors = [
       { id: 'pa6', pos: new THREE.Vector3(R * 0.85, H * 0.86 + exp * 1.6, R * 0.25) },
@@ -1423,6 +1488,21 @@ export class ShowcaseStage {
         });
       }
 
+      // 5b. Signature Acid-Lime Base Pixel Disintegration Particles (respects prefers-reduced-motion)
+      if (this._baseLimePoints && !this.prefersReducedMotion) {
+        const bpAttr = this._baseLimePoints.geometry.attributes.position;
+        const baseR = Math.max(44, Math.min(68, this.substrateSizeMm.x * 0.54));
+        for (let i = 0; i < this._baseParticles.length; i++) {
+          const p = this._baseParticles[i];
+          p.t = (p.t + p.speed * dt) % 1;
+          const y = 6 + p.t * 76;
+          const r = baseR + (p.rad - 48) * 0.55 + p.t * 18;
+          const ang = p.ang + p.t * p.jitter + elapsed * 0.08;
+          bpAttr.setXYZ(i, Math.cos(ang) * r, y, Math.sin(ang) * r);
+        }
+        bpAttr.needsUpdate = true;
+      }
+
       this.controls.update();
       this._clampCameraToRoom();
       this.renderer.info.reset();
@@ -1470,6 +1550,12 @@ export class ShowcaseStage {
     disposeObject3D(this.envGroup);
     disposeObject3D(this.waterGroup);
     disposeObject3D(this.airflowGroup);
+    if (this._baseLimePoints) {
+      this.scene?.remove(this._baseLimePoints);
+      this._baseLimePoints.geometry?.dispose();
+      this._baseLimePoints.material?.dispose();
+      this._baseLimePoints = null;
+    }
     this.renderer?.dispose();
   }
 }

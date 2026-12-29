@@ -118,10 +118,10 @@ export const MODELS_MANIFEST = [
     upAxis: 'z',
     preserveEmbeddedColors: false,
     defaultTintHex: '#A67446',
-    badge: { 'zh-TW': '本機實測掃描 3MF', en: 'Real Scan 3MF (1.1 MB)' },
+    badge: { 'zh-TW': '仙人掌骨掃描 3MF', en: 'Cholla Scan 3MF (1.1 MB)' },
     name: {
-      'zh-TW': '實測仙人掌骨原模 (Cholla Bone Scan)',
-      en: 'Real Cholla Skeleton Scan (CactusBoneSlices)',
+      'zh-TW': '仙人掌骨原模 (Cholla Bone Scan)',
+      en: 'Cholla Skeleton Scan (CactusBoneSlices)',
     },
     specs: 'H 171 × W 124 × D 67 mm · 72.6K tris · 1.07 MB',
     materials: ['plaWood'],
@@ -130,8 +130,8 @@ export const MODELS_MANIFEST = [
     estWeightG: 145,
     studioPreset: 'Voronoi',
     description: {
-      'zh-TW': '本機實測仙人掌木質化骨架 3D 模型（CactusBoneSlices.3mf），展現天然縱向維管束大孔隙幾何。',
-      en: 'Real scanned Cholla cactus skeleton (.3mf) showcasing natural vascular macropore geometry.',
+      'zh-TW': '仙人掌木質化骨架 3D 掃描模型，呈現天然縱向維管束大孔隙幾何。',
+      en: 'Scanned Cholla cactus skeleton (.3mf) showcasing natural vascular macropore geometry.',
     },
   },
   {
@@ -233,8 +233,8 @@ export const MODELS_MANIFEST = [
     estWeightG: 385,
     studioPreset: 'Labyrinth',
     description: {
-      'zh-TW': '本機實測三段式免支撐層積柱與定位銷結構（保留 Bambu 雙噴頭黑／PLA-CF 苔蘚綠設定與三段爆炸展開）。',
-      en: '3-stage supportless stacked column with internal alignment pins and embedded dual-extruder PETG/PLA-CF colors.',
+      'zh-TW': '三段式免支撐層積柱與定位銷結構（展示範例，保留雙噴頭配色與三段爆炸展開）。',
+      en: '3-stage supportless stacked column with internal alignment pins (exhibition reference).',
     },
   },
 ];
@@ -352,70 +352,70 @@ export const BIOMIMETIC_TEXTURES = [
 export const PLANTS_MANIFEST = [
   {
     id: 'platycerium',
-    icon: '🌿',
+    icon: '01',
     name: {
       'zh-TW': '爪哇鹿角蕨',
       en: 'Javan Staghorn Fern',
     },
     latin: 'Platycerium willinckii',
-    tag: { 'zh-TW': '國科會拉拔實驗目標物種', en: 'NSTC Pull-Off Validation Species' },
-    recommendedModel: 'multi-ed',
+    tag: { 'zh-TW': '營養葉包覆・需立體透氣支撐', en: 'Layered Shield Fronds · 3D Aeration' },
+    recommendedModel: 'mono-ed',
     recommendedTexture: 'camphor',
     baseMetrics: { aeration: 84, moisture: 82, grip: 92, baseIntervalDays: 5 },
     summary: {
-      'zh-TW': '圓潤層疊營養葉包覆水苔墊，分叉孢子葉優雅微垂；需高結構剛性抵抗懸垂力矩與乾濕循環呼吸通道。',
-      en: 'Layered shield fronds clasp the moss pad while bifurcated fertile fronds cascade; thrives with high structural stiffness and wet-dry breathing cycles.',
+      'zh-TW': '營養葉包覆水苔、孢子葉優雅垂墜，適合深裂紋抓附與立體乾濕循環。',
+      en: 'Layered shield fronds clasp moss while fertile fronds cascade; thrives on deep fissures and wet-dry airflow.',
     },
   },
   {
     id: 'orchid',
-    icon: '🌸',
+    icon: '02',
     name: {
       'zh-TW': '迷你著生蘭花',
       en: 'Miniature Epiphytic Orchid',
     },
-    latin: 'Phalaenopsis / Aerangis micro-epiphyte',
-    tag: { 'zh-TW': '氣生根裸根纏繞首選', en: 'Velamen Aerial-Root Clasping' },
-    recommendedModel: 'cactus-8slices',
+    latin: 'Phalaenopsis / Aerangis',
+    tag: { 'zh-TW': '氣生根裸露攀附・忌中心積水', en: 'Velamen Aerial-Root Clasping' },
+    recommendedModel: 'mono-ed',
     recommendedTexture: 'treefern',
     baseMetrics: { aeration: 91, moisture: 76, grip: 90, baseIntervalDays: 4 },
     summary: {
-      'zh-TW': '厚實海綿質根被（Velamen）氣生根喜愛直接裸露攀附粗糙纖維溝槽，最忌中心積水悶根。',
-      en: 'Thick velamen aerial roots actively clasp fibrous grooves while requiring rapid internal chimney airflow after watering.',
+      'zh-TW': '厚實根被氣生根喜愛直接纏繞粗糙纖維溝槽，需要快速排濕避免悶根。',
+      en: 'Thick velamen aerial roots clasp fibrous grooves while requiring rapid airflow after watering.',
     },
   },
   {
     id: 'tillandsia',
-    icon: '✨',
+    icon: '03',
     name: {
-      'zh-TW': '銀葉空氣鳳梨（群生）',
+      'zh-TW': '銀葉空氣鳳梨',
       en: 'Silver Air Plant Cluster',
     },
-    latin: 'Tillandsia xerographica × ionantha',
-    tag: { 'zh-TW': '極高通風・佛系照護', en: 'Max Aeration · Low-Maintenance' },
-    recommendedModel: 'cholla-scan',
+    latin: 'Tillandsia xerographica',
+    tag: { 'zh-TW': '高通風需求・葉心須快速風乾', en: 'Max Aeration · Rapid Drying' },
+    recommendedModel: 'mono-ed',
     recommendedTexture: 'cholla',
     baseMetrics: { aeration: 96, moisture: 68, grip: 85, baseIntervalDays: 7 },
     summary: {
-      'zh-TW': '靠葉面盾狀鱗片（Trichomes）吸收空氣水氣，澆水後須於 4 小時內風乾葉心，最適合仙人掌骨大孔隙結構。',
-      en: 'Absorbs mist via foliar trichomes and requires complete drying within hours of soaking — ideal for Cholla macropores.',
+      'zh-TW': '靠葉面鱗片吸收空氣水氣，澆水後須迅速風乾葉心，適合大孔隙結構。',
+      en: 'Absorbs mist via foliar trichomes and requires rapid drying after soaking — ideal for macropores.',
     },
   },
   {
     id: 'moss',
-    icon: '🌱',
+    icon: '04',
     name: {
-      'zh-TW': '苔蘚微景觀／蔓性附生',
+      'zh-TW': '苔蘚微景觀',
       en: 'Moss & Trailing Epiphyte',
     },
-    latin: 'Leucobryum × Peperomia prostrata',
-    tag: { 'zh-TW': '親水微濕・療癒書桌近賞', en: 'Hydrophilic Micro-Climate' },
+    latin: 'Leucobryum × Peperomia',
+    tag: { 'zh-TW': '親水微濕・穩定毛細導水緩衝', en: 'Hydrophilic Micro-Climate' },
     recommendedModel: 'mono-ed',
     recommendedTexture: 'frogskin',
     baseMetrics: { aeration: 78, moisture: 93, grip: 88, baseIntervalDays: 3 },
     summary: {
-      'zh-TW': '點綴絨毛白髮苔與垂墜小龜背蔓性葉，搭配蛙皮微節點與 PLA-Wood 親水區維持穩定微濕度。',
-      en: 'Cushion moss tufts and trailing micro-vines paired with frog-skin capillary nodes for steady tabletop humidity.',
+      'zh-TW': '絨毛白髮苔與細小蔓性葉需要均勻微濕薄膜，搭配蛙皮毛細微節點最穩定。',
+      en: 'Cushion moss tufts and trailing micro-vines pair with frog-skin capillary nodes for steady humidity.',
     },
   },
 ];
@@ -595,24 +595,24 @@ export const IDEATION_SLOTS = [
  */
 export const PHOTO_SLOTS = {
   multiEditionPhoto: {
-    imageUrl: '', // e.g. 'images/photo-multi-edition.jpg'
+    imageUrl: '',
     caption: {
-      'zh-TW': 'Multi-Material Edition 實品攝影插槽（可於 assetsManifest.js 一行替換實拍圖）',
-      en: 'Multi-Material Edition Photography Slot (replaceable in assetsManifest.js)',
+      'zh-TW': '三段多材料展示範例（結構示意）',
+      en: 'Multi-Material Reference Example (Structural Illustration)',
     },
   },
   monoEditionPhoto: {
-    imageUrl: '', // e.g. 'images/photo-mono-edition.jpg'
+    imageUrl: '',
     caption: {
-      'zh-TW': 'Mono-Material Edition 實品攝影插槽（可於 assetsManifest.js 一行替換實拍圖）',
-      en: 'Mono-Material Edition Photography Slot (replaceable in assetsManifest.js)',
+      'zh-TW': 'Bio Mesh 單一材質柱體標準版（結構示意）',
+      en: 'Bio Mesh Single-Material Standard Column (Structural Illustration)',
     },
   },
   scanLabPhoto: {
-    imageUrl: '', // e.g. 'images/photo-3d-scan-bark.jpg'
+    imageUrl: '',
     caption: {
-      'zh-TW': '樹皮／仙人掌骨 3D 光學掃描與拉拔治具記錄插槽（研究驗證進行中）',
-      en: 'Optical 3D Bark Scanning & Pull-Off Rig Documentation Slot (Validation in progress)',
+      'zh-TW': '樹皮／仙人掌骨 3D 光學掃描與拉拔治具記錄（驗證進行中）',
+      en: 'Optical 3D Bark Scanning & Pull-Off Rig Documentation (Validation in progress)',
     },
   },
 };
