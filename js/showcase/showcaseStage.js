@@ -235,12 +235,9 @@ export class ShowcaseStage {
         sunLight: this.sunLight,
         hemiLight: this.hemiLight,
         bounceLight: this.bounceLight,
-        specimenKeyLight: this.specimenKeyLight,
+        specimenSpotLight: this.specimenSpotLight,
+        interiorNightSpot: this.interiorNightSpot,
         rimLight: this.rimLight,
-        lampUpSpot: this.lampUpSpot,
-        lampDownSpot: this.lampDownSpot,
-        nordicLampLight: this.nordicLampLight,
-        lampHaloSprite: this.lampHaloSprite,
         growSpotLight: this.growSpotLight,
         growHaloSprite: this.growHaloSprite,
       },
@@ -406,72 +403,48 @@ export class ShowcaseStage {
   }
 
   _buildLighting() {
-    this.hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x2c2824, 0.56);
+    this.hemiLight = new THREE.HemisphereLight(0xdce6f0, 0x4f5255, 0.48);
     this.scene.add(this.hemiLight);
 
-    // Main Circadian Directional Key / Window Sky Light (position & shadow managed by DaylightController & ShadowController)
-    this.sunLight = new THREE.DirectionalLight(0xfff4e0, 2.4);
-    this.sunLight.position.set(-340, 340, -180);
+    // 1. Main Window DirectionalLight (casts cross-mullion window shadows onto floor & back wall)
+    this.sunLight = new THREE.DirectionalLight(0xffe3c0, 3.1);
+    this.sunLight.position.set(-3800, 2150, 920);
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Subtle interior ceiling/opposite-wall bounce fill (prevents crushed darks on front of fern & PA6-CF)
-    this.bounceLight = new THREE.DirectionalLight(0xfff7eb, 0.52);
-    this.bounceLight.position.set(180, 250, 380);
+    // 2. Subtle window-bounce directional fill (very low so high-contrast shadows stay crisp)
+    this.bounceLight = new THREE.DirectionalLight(0xfff4e4, 0.18);
+    this.bounceLight.position.set(600, 420, 950);
     this.bounceLight.castShadow = false;
     this.scene.add(this.bounceLight);
 
-    // Dedicated specimen key fill ensuring plant & single-material column never turn black in any scene/hour
-    this.specimenKeyLight = new THREE.DirectionalLight(0xf6fbf2, 0.72);
-    this.specimenKeyLight.position.set(120, 290, 340);
-    this.specimenKeyLight.castShadow = false;
-    this.scene.add(this.specimenKeyLight);
+    // 3. STEP 2 Front Specimen Fill SpotLight (weak front fill so plant never becomes a black silhouette)
+    this.specimenSpotLight = new THREE.SpotLight(0xf8fbf6, 175, 2400, Math.PI * 0.24, 0.85, 1);
+    this.specimenSpotLight.position.set(480, 520, 860);
+    this.specimenSpotLight.target.position.set(0, 120, 0);
+    this.specimenSpotLight.castShadow = false;
+    this.scene.add(this.specimenSpotLight);
+    this.scene.add(this.specimenSpotLight.target);
 
-    // Cool/Neutral architectural rim counter-light to sculpt dark PA6-CF & bark contours
-    this.rimLight = new THREE.DirectionalLight(0x9ec5e8, 0.38);
-    this.rimLight.position.set(240, 220, -240);
+    // 4. Interior Warm Gallery SpotLight (takes over smoothly at dusk/night & museum spotlight mode)
+    this.interiorNightSpot = new THREE.SpotLight(0xffd4a0, 0, 3400, Math.PI * 0.28, 0.72, 1);
+    this.interiorNightSpot.position.set(160, 1650, 360);
+    this.interiorNightSpot.target.position.set(0, 40, 0);
+    this.interiorNightSpot.castShadow = false;
+    this.scene.add(this.interiorNightSpot);
+    this.scene.add(this.interiorNightSpot.target);
+
+    // 5. Cool architectural rim counter-light to separate specimen silhouette from concrete wall
+    this.rimLight = new THREE.DirectionalLight(0xcfe2f2, 0.28);
+    this.rimLight.position.set(700, 620, -680);
     this.scene.add(this.rimLight);
 
-    // Low-LUX Phosphorescent Nightlight Point Light (calibrated with scene mm decay=1)
-    this.phosphorLight = new THREE.PointLight(0xe8a948, 0, 260, 1);
+    // 6. Low-LUX Phosphorescent Nightlight Point Light
+    this.phosphorLight = new THREE.PointLight(0xb4ff39, 0, 260, 1);
     this.phosphorLight.position.set(0, 44, 24);
     this.scene.add(this.phosphorLight);
 
-    // Motivated Practical Table Lamp Rig at (-440, Z=-55) — 2750K Warm Tungsten (linear mm falloff, decay=1)
-    // 1. Upward SpotLight casting a scalloped warm cone onto the limewash wall behind the lamp
-    this.lampUpSpot = new THREE.SpotLight(0xffa952, 0, 1300, Math.PI * 0.44, 0.90, 1);
-    this.lampUpSpot.position.set(-440, 255, -55);
-    this.lampUpSpot.target.position.set(-420, 560, -340);
-    this.scene.add(this.lampUpSpot);
-    this.scene.add(this.lampUpSpot.target);
-
-    // 2. Downward SpotLight washing warm tungsten pool across the oak desk & lamp walnut base
-    this.lampDownSpot = new THREE.SpotLight(0xffb464, 0, 1100, Math.PI * 0.48, 0.86, 1);
-    this.lampDownSpot.position.set(-440, 225, -55);
-    this.lampDownSpot.target.position.set(-280, 0, -25);
-    this.scene.add(this.lampDownSpot);
-    this.scene.add(this.lampDownSpot.target);
-
-    // 3. Soft lateral practical fill grazing the left edge of the Bio Mesh, staghorn fern & stoneware tray
-    this.nordicLampLight = new THREE.PointLight(0xffad5a, 0, 1400, 1);
-    this.nordicLampLight.position.set(-345, 225, -25);
-    this.scene.add(this.nordicLampLight);
-
-    // 4. Subtle additive radial glow sprite centered inside the linen shade
-    const haloMat = new THREE.SpriteMaterial({
-      map: getLampHaloTexture(),
-      color: new THREE.Color('#FFBA6E'),
-      transparent: true,
-      opacity: 0.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.lampHaloSprite = new THREE.Sprite(haloMat);
-    this.lampHaloSprite.position.set(-440, 236, -55);
-    this.lampHaloSprite.scale.set(270, 210, 1);
-    this.scene.add(this.lampHaloSprite);
-
-    // 5. Dedicated Full-Spectrum Horticultural Grow Light (active when lightId === 'growlight')
+    // 7. Dedicated Full-Spectrum Horticultural Grow Light (active when lightId === 'growlight')
     this.growSpotLight = new THREE.SpotLight(0xffe0f2, 0, 1250, Math.PI * 0.28, 0.72, 1);
     this.growSpotLight.position.set(18, 560, 72);
     this.growSpotLight.target.position.set(0, 150, 0);
@@ -1447,7 +1420,7 @@ export class ShowcaseStage {
       this.profiler?.recordFrame(nowMs);
       if (this.profiler && this.qualityController) {
         const snap = this.profiler.getSnapshot();
-        if (snap.samples >= 30 && this.qualityController.updateDynamicResolution(snap.avgFrameMs, nowMs)) {
+        if (snap.samples >= 90 && this.qualityController.updateDynamicResolution(snap.avgFrameMs, nowMs)) {
           this.resize();
         }
       }

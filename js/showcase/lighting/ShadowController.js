@@ -21,20 +21,20 @@ export class ShadowController {
     const s = this.sunLight.shadow;
     this.sunLight.castShadow = true;
 
-    // Wide architectural shadow frustum covering the left cross-mullion window (-2200),
-    // specimen plinth (0,0,0), floor (-720), and back wall (-1800) so window-frame shadows fall cleanly into the room.
-    const d = 2200;
-    s.camera.near = 200;
-    s.camera.far = 7600;
+    // Calibrated shadow frustum covering left cross-mullion window (-2200), specimen plinth (0,0,0),
+    // concrete floor (-720), and back wall (-1800) so crisp, soft-edged window shadows project cleanly.
+    const d = 2150;
+    s.camera.near = 600;
+    s.camera.far = 7400;
     s.camera.left = -d;
     s.camera.right = d;
     s.camera.top = d;
     s.camera.bottom = -d;
     s.camera.updateProjectionMatrix();
 
-    s.bias = -0.0004;
-    s.normalBias = 1.6;
-    s.radius = 3.0;
+    s.bias = -0.00035;
+    s.normalBias = 1.2;
+    s.radius = 3.2;
   }
 
   applyPreset(preset) {

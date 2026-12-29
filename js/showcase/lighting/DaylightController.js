@@ -2,21 +2,23 @@
  * Copyright (c) 2026 Bio Mesh × BumpMesh Rebuild Contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  *
- * Physically Consistent 24-Hour Nordic Daylight Controller (`DaylightController.js`)
- * ----------------------------------------------------------------------------------
- * Aligns natural daylight direction with the left-rear Nordic window
- * (x ∈ [-760, -240], z = -472) so sunlight streams diagonally forward-right
- * across the oak desk and casts natural shadows away from the window.
- *
- * Also coordinates:
- *  - Interior ceiling/wall bounce fill (prevents crushed darks on PA6-CF & fronds)
- *  - Practical 2750K tungsten table lamp rig (dusk / blue hour / night)
- *  - Dedicated horticultural grow light (`lightId === 'growlight'`)
- *  - Throttled dynamic window sky canvas updates during fast slider scrubbing
+ * STEP 2 — Architectural Window Daylight & Interior Lighting (`DaylightController.js`)
+ * ------------------------------------------------------------------------------------
+ * - Main Sun (`DirectionalLight`): Streams diagonally through the left cross-mullion window
+ *   (x = -2200, z ∈ [-1100, +300], y ∈ [-20, 1980]) projecting long soft-edged window shadows
+ *   across BOTH the concrete floor and back wall.
+ *   - 06:30 Dawn:  Low elevation, warm peach-amber (#FFCCA0)
+ *   - 13:00 Noon:  Higher angle, crisp warm-white (#FFEAD0 / #FFE3C0 family)
+ *   - 19:00 Dusk:  Low elevation, rich warm orange (#FF9E58)
+ *   - Night:       Dims exterior moonlight; switches to interior warm gallery spotlight (#FFD4A0)
+ * - Ambient Fill (`HemisphereLight`): Low-intensity shadow lift preserving dark-area detail
+ *   without flattening high-contrast light/shadow modeling.
+ * - Front Specimen Fill (`specimenSpotLight`): Weak front SpotLight ensuring plant foliage
+ *   always retains clear tonal separation and never silhouettes to pure black in any scene/hour.
+ * - Tone Mapping: ACESFilmicToneMapping, exposure strictly calibrated in [1.00, 1.15].
  */
 
 import * as THREE from 'three';
-import { SCENES_MANIFEST } from '../../data/assetsManifest.js';
 
 export class DaylightController {
   constructor({
@@ -62,11 +64,7 @@ export class DaylightController {
     }
   }
 
-  /**
-   * Update all directional, bounce, IBL, practical lamp, and grow-light parameters
-   * for a given `(hours, sceneId, lightId, nordicMats, baseShadowRadius)`.
-   */
-  apply({ hours, sceneId = 'oak', lightId = 'bright', nordicMats = {}, baseShadowRadius = 3.0, forceSky = false }) {
+  apply({ hours, sceneId = 'concrete', lightId = 'bright', baseShadowRadius = 3.2, forceSky = false }) {
     const h = ((Number(hours) % 24) + 24) % 24;
     this._scheduleSkyUpdate(h, sceneId, forceSky);
 
@@ -74,173 +72,169 @@ export class DaylightController {
       sunLight,
       hemiLight,
       bounceLight,
+      specimenSpotLight,
+      interiorNightSpot,
       rimLight,
-      lampUpSpot,
-      lampDownSpot,
-      nordicLampLight,
-      lampHaloSprite,
       growSpotLight,
       growHaloSprite,
     } = this.lights;
 
     const isMuseum = sceneId === 'museum';
-    const isBlueHour = !isMuseum && h >= 18.2 && h <= 20.6;
-    const isDay = h >= 5.2 && h <= 18.4;
+    const isNight = h >= 20.5 || h < 5.2;
+    const isDawn = !isNight && h >= 5.2 && h < 8.5;
+    const isDusk = !isNight && h >= 17.0 && h < 20.5;
+    const isDay = !isNight && !isDawn && !isDusk;
 
-    // 1. Directional sunlight positioned outside the Left Wall Window (x = -2200, z = -400, y ∈ [-20, 1980])
-    // streaming diagonally through the cross-mullion window onto the specimen, floor, and back wall!
-    if (isMuseum) {
-      sunLight.position.set(-400, 2200, 400);
-    } else if (isBlueHour) {
-      sunLight.position.set(-3400, 1150, -520);
-    } else if (isDay) {
-      const dayFrac = Math.max(0, Math.min(1, (h - 5.2) / (18.4 - 5.2)));
-      const elev = 0.24 + Math.sin(dayFrac * Math.PI) * 0.62;
-      const sx = -3600;
-      const sz = -780 + dayFrac * 720; // sweeps cleanly across the left window opening (z ∈ [-1100, +300])
-      const sy = Math.max(950, 900 + Math.sin(elev) * 2100);
-      sunLight.position.set(sx, sy, sz);
-    } else {
-      sunLight.position.set(-3400, 1400, -500);
-    }
-    sunLight.target.position.set(200, -100, -350);
-    sunLight.target.updateMatrixWorld();
-
-    // 2. Base circadian lighting curve (calibrated for Scandinavian interior photography —
-    // bright window, legible pale oak desk, rich midtones, never crushed darks!)
-    const sunColor = new THREE.Color();
-    let sunIntensity = 2.4;
-    let hemiIntensity = 0.68;
-    let bounceIntensity = 0.52;
-    let envIntensity = 0.85;
-    let exposure = 1.12;
-    let lampFactor = 0.0;
+    // 1. Physically traced diagonal sun position through left cross-mullion window (x=-2200, z∈[-1100,+300])
+    // Casts unmistakable cross-mullion shadow across BOTH floor and back wall!
+    const sunColor = new THREE.Color('#FFE3C0');
+    let sunIntensity = 3.1;
+    let hemiIntensity = 0.48;
+    let bounceIntensity = 0.18;
+    let envIntensity = 0.56;
+    let exposure = 1.08;          // Strictly within SOP [1.00, 1.15]
+    let specimenSpotIntensity = 175;
+    let nightInteriorIntensity = 0;
     let shadowSoftness = 1.0;
 
     if (isMuseum) {
-      sunColor.set('#EAF1FA');
-      sunIntensity = 2.25;
-      hemiIntensity = 0.54;
-      bounceIntensity = 0.42;
-      envIntensity = 0.68;
-      exposure = 1.22;
-      lampFactor = 0.74;
-      shadowSoftness = 0.9;
-    } else if (h >= 5.2 && h < 8.4) {
-      // 06:30 Dawn: low warm rose-gold window sun
-      const t = (h - 5.2) / 3.2;
-      sunColor.lerpColors(new THREE.Color('#FFB27A'), new THREE.Color('#FFF5E2'), t);
-      sunIntensity = 1.75 + t * 0.85;
-      hemiIntensity = 0.56 + t * 0.22;
-      bounceIntensity = 0.42 + t * 0.16;
-      envIntensity = 0.68 + t * 0.24;
+      // Dark gallery spotlight mode: overhead key onto specimen, subtle ambient floor reflection
+      sunLight.position.set(-420, 2150, 460);
+      sunLight.target.position.set(0, 0, 0);
+      sunColor.set('#EAEFF6');
+      sunIntensity = 1.35;
+      hemiIntensity = 0.24;
+      bounceIntensity = 0.10;
+      envIntensity = 0.34;
       exposure = 1.12;
-      lampFactor = Math.max(0, 0.85 - t * 1.2);
-      shadowSoftness = 1.15;
-    } else if (h >= 8.4 && h <= 15.6) {
-      // 09:00 – 15:30 Scandinavian Daylight: crisp neutral-warm window light + airy ceiling bounce
-      sunColor.set('#FFFBF4');
-      sunIntensity = 2.75;
-      hemiIntensity = 0.78;
-      bounceIntensity = 0.58;
-      envIntensity = 0.96;
-      exposure = 1.12;
-      lampFactor = 0.0;
+      specimenSpotIntensity = 240;
+      nightInteriorIntensity = 760;
+      shadowSoftness = 0.85;
+    } else if (isDawn) {
+      // 05:12 – 08:30 Dawn: low warm peach-amber beam stretching long shadows onto back wall
+      const t = (h - 5.2) / 3.3;
+      sunLight.position.set(-3800, 1180 + t * 480, 620 + t * 180);
+      sunLight.target.position.set(200, -140 - t * 80, -980);
+      sunColor.lerpColors(new THREE.Color('#FFB882'), new THREE.Color('#FFE3C0'), t);
+      sunIntensity = 2.4 + t * 0.65;
+      hemiIntensity = 0.38 + t * 0.10;
+      bounceIntensity = 0.16;
+      envIntensity = 0.46 + t * 0.10;
+      exposure = 1.06;
+      specimenSpotIntensity = 180;
+      shadowSoftness = 1.1;
+    } else if (isDay) {
+      // 08:30 – 17:00 Daylight (incl. 13:00 benchmark): high crisp warm-white window sun
+      const t = (h - 8.5) / 8.5; // ~0.53 at 13:00
+      const arc = Math.sin(t * Math.PI); // peaks at ~12:45
+      sunLight.position.set(-3800, 1620 + arc * 530, 800 + t * 240);
+      sunLight.target.position.set(200, -280, -950);
+      // Warm #FFE3C0 base transitioning cleanly toward crisp warm-white #FFECD6 at 13:00
+      sunColor.lerpColors(new THREE.Color('#FFE3C0'), new THREE.Color('#FFF0DC'), arc);
+      sunIntensity = 3.4 + arc * 0.45;
+      hemiIntensity = 0.58 + arc * 0.08;
+      bounceIntensity = 0.24 + arc * 0.05;
+      envIntensity = 0.66 + arc * 0.08;
+      exposure = 1.10;
+      specimenSpotIntensity = 280;
       shadowSoftness = 1.0;
-    } else if (h > 15.6 && h < 18.2) {
-      // 16:00 – 18:00 Golden Afternoon (incl. default 16:30): warm honey sunlight + balanced interior fill
-      const t = (h - 15.6) / 2.6;
-      sunColor.lerpColors(new THREE.Color('#FFF0D4'), new THREE.Color('#FF9F5A'), t);
-      sunIntensity = 2.65 * (1 - t * 0.22);
-      hemiIntensity = 0.72 * (1 - t * 0.20);
-      bounceIntensity = 0.54 * (1 - t * 0.18);
-      envIntensity = 0.88 - t * 0.18;
-      exposure = 1.16;
-      lampFactor = 0.15 + t * 0.65;
+    } else if (isDusk) {
+      // 17:00 – 20:30 Golden Hour / 19:00 Dusk: low warm orange slant + interior light warming up
+      const t = (h - 17.0) / 3.5; // ~0.57 at 19:00
+      sunLight.position.set(-3800, 1520 - t * 440, 1050 + t * 260);
+      sunLight.target.position.set(200, -140, -950);
+      sunColor.lerpColors(new THREE.Color('#FFD2A2'), new THREE.Color('#FF8C46'), Math.min(1, t * 1.15));
+      sunIntensity = Math.max(0.55, 2.75 * (1 - t * 0.72));
+      hemiIntensity = 0.40 - t * 0.12;
+      bounceIntensity = 0.14;
+      envIntensity = 0.46 - t * 0.16;
+      exposure = 1.10;
+      specimenSpotIntensity = 195 + t * 45;
+      nightInteriorIntensity = Math.max(0, (t - 0.35) * 900);
       shadowSoftness = 1.15;
-    } else if (isBlueHour) {
-      // 18:12 – 20:36 Dual-Color-Temperature Blue Hour (cool 6800K window vs warm 2750K table lamp)
-      sunColor.set('#84B2EE');
-      sunIntensity = 1.45;
-      hemiIntensity = 0.48;
-      bounceIntensity = 0.36;
-      envIntensity = 0.58;
-      exposure = 1.20;
-      lampFactor = 1.0;
-      shadowSoftness = 1.3;
     } else {
-      // 20:36 – 05:12 Quiet Nordic Night (incl. 22:30): cozy warm table lamp + lifted ambient detail
-      sunColor.set('#6A8AC0');
-      sunIntensity = 0.78;
-      hemiIntensity = 0.36;
-      bounceIntensity = 0.28;
-      envIntensity = 0.44;
-      exposure = 1.20;
-      lampFactor = 1.08;
-      shadowSoftness = 1.35;
+      // 20:30 – 05:12 Night: dim exterior moonlight + warm interior gallery lamp as main source
+      sunLight.position.set(-3600, 1350, 900);
+      sunLight.target.position.set(200, -180, -950);
+      sunColor.set('#7A9AC8');
+      sunIntensity = 0.32;
+      hemiIntensity = 0.25;
+      bounceIntensity = 0.10;
+      envIntensity = 0.30;
+      exposure = 1.14;
+      specimenSpotIntensity = 245;
+      nightInteriorIntensity = 880;
+      shadowSoftness = 1.25;
     }
 
-    // 3. Apply user-selected indoor lighting environment (`bright` / `ambient` / `growlight`)
+    // Scene tonal adjustments (preserve high contrast on concrete, warmer on walnut/oak)
+    if (sceneId === 'walnut') {
+      sunColor.lerp(new THREE.Color('#FFD8B0'), 0.28);
+      hemiIntensity *= 0.88;
+      exposure = Math.min(1.14, exposure + 0.02);
+    } else if (sceneId === 'oak') {
+      hemiIntensity *= 1.06;
+    }
+
+    // 2. Apply user-selected indoor lighting environment (`bright` / `ambient` / `growlight`)
     let growIntensity = 0;
     let growHaloOpacity = 0;
     if (lightId === 'bright') {
-      sunIntensity *= 1.14;
-      hemiIntensity *= 1.05;
-      envIntensity *= 1.06;
-      exposure += 0.03;
+      sunIntensity *= 1.08;
       if (rimLight) {
-        rimLight.color.set('#B4D4F0');
-        rimLight.intensity = 0.42;
+        rimLight.color.set('#CFE2F2');
+        rimLight.intensity = 0.28;
       }
     } else if (lightId === 'ambient') {
-      // Soft overcast / diffused indoor daylight: gentler direct shadow contrast, fuller room bounce
-      sunIntensity *= 0.55;
-      hemiIntensity *= 1.26;
-      bounceIntensity *= 1.28;
-      envIntensity *= 0.96;
-      exposure -= 0.02;
+      sunIntensity *= 0.56;
+      hemiIntensity *= 1.32;
+      bounceIntensity *= 1.35;
+      envIntensity *= 1.08;
       shadowSoftness *= 1.35;
       if (rimLight) {
-        rimLight.color.set('#C2CCD4');
-        rimLight.intensity = 0.34;
+        rimLight.color.set('#C8D0D6');
+        rimLight.intensity = 0.22;
       }
     } else if (lightId === 'growlight') {
-      // Focused overhead full-spectrum horticultural spotlight + subtle rose-white rim
-      sunIntensity *= 0.52;
-      hemiIntensity *= 0.86;
-      bounceIntensity *= 0.85;
-      envIntensity *= 0.88;
-      exposure += 0.04;
-      growIntensity = isMuseum ? 980 : 880;
-      growHaloOpacity = this.prefersReducedMotion ? 0.16 : 0.28;
+      sunIntensity *= 0.58;
+      hemiIntensity *= 0.90;
+      growIntensity = 880;
+      growHaloOpacity = this.prefersReducedMotion ? 0.14 : 0.24;
       if (rimLight) {
         rimLight.color.set('#E6BCEE');
-        rimLight.intensity = 0.52;
+        rimLight.intensity = 0.42;
       }
     }
 
-    // 4. Commit lighting values to Three.js lights, IBL & renderer
+    // Clamp exposure strictly within SOP §2 [1.00, 1.15]
+    exposure = Math.max(1.0, Math.min(1.15, exposure));
+
+    // 3. Commit to Three.js lights, IBL & renderer
+    sunLight.target.updateMatrixWorld();
     sunLight.color.copy(sunColor);
     sunLight.intensity = sunIntensity;
 
     hemiLight.intensity = hemiIntensity;
-    if (isBlueHour || (!isDay && !isMuseum)) {
-      hemiLight.color.set('#96B8E2');
-      hemiLight.groundColor.set('#463426');
+    if (isNight || isMuseum) {
+      hemiLight.color.set('#96B0CC');
+      hemiLight.groundColor.set('#3A3836');
     } else {
-      const cfg = SCENES_MANIFEST.find((s) => s.id === sceneId) || SCENES_MANIFEST[0];
-      hemiLight.color.set(cfg.ambientTint);
-      hemiLight.groundColor.set('#5A4B3C'); // Warm oak floor/desk upward bounce
+      hemiLight.color.set(sceneId === 'concrete' ? '#DCE6F0' : '#F4ECE2');
+      hemiLight.groundColor.set(sceneId === 'concrete' ? '#4F5255' : '#584B3E');
     }
 
     if (bounceLight) {
       bounceLight.intensity = bounceIntensity;
-      bounceLight.color.set(isBlueHour || (!isDay && !isMuseum) ? '#B8C4D8' : '#FFF7EB');
+      bounceLight.color.set(isNight ? '#B8C4D8' : '#FFF4E4');
     }
-    // Guarantee specimen & plant stay well-lit in every scene/hour (especially dark spotlight & night)
-    if (this.lights.specimenKeyLight) {
-      const darkBoost = isMuseum || isBlueHour || !isDay ? 0.96 : 0.62;
-      this.lights.specimenKeyLight.intensity = darkBoost;
+
+    if (specimenSpotLight) {
+      specimenSpotLight.intensity = specimenSpotIntensity;
+      specimenSpotLight.color.set(isNight || isMuseum ? '#FFF1DC' : '#F8FBF6');
+    }
+
+    if (interiorNightSpot) {
+      interiorNightSpot.intensity = nightInteriorIntensity;
     }
 
     this.envManager?.setIntensity(envIntensity);
@@ -251,24 +245,6 @@ export class DaylightController {
 
     if (growSpotLight) growSpotLight.intensity = growIntensity;
     if (growHaloSprite) growHaloSprite.material.opacity = growHaloOpacity;
-
-    // 5. Practical 2750K Warm Tungsten Table Lamp Rig
-    if (lampUpSpot) lampUpSpot.intensity = lampFactor * 520;
-    if (lampDownSpot) lampDownSpot.intensity = lampFactor * 440;
-    if (nordicLampLight) nordicLampLight.intensity = lampFactor * 300;
-    if (lampHaloSprite) {
-      lampHaloSprite.material.opacity = this.prefersReducedMotion ? lampFactor * 0.22 : lampFactor * 0.40;
-    }
-
-    if (nordicMats?.NordicLampShade) {
-      nordicMats.NordicLampShade.emissive.set('#FFC680');
-      nordicMats.NordicLampShade.emissiveIntensity = 0.10 + lampFactor * 1.65;
-    }
-    if (nordicMats?.NordicWindowSky) {
-      // Keep exterior daylight window authentically brighter than interior walls (natural window lift)
-      const skyBoost = isMuseum ? 0.35 : (isDay ? (lightId === 'bright' ? 1.55 : 1.25) : isBlueHour ? 0.95 : 0.45);
-      nordicMats.NordicWindowSky.emissiveIntensity = skyBoost;
-    }
   }
 
   dispose() {
