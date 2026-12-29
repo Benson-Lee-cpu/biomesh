@@ -179,6 +179,18 @@ export function initShowcaseApp(studioBridge) {
   const initialMode =
     params.get('mode') === 'studio' || params.has('url') ? 'studio' : 'showcase';
 
+  const parsePostFxParams = () => {
+    const fxAll = params.get('fx_all');
+    const out = {};
+    const valid = ['high', 'low', 'off'];
+    for (const k of ['ssao', 'bloom', 'dof', 'grain', 'vignette']) {
+      if (fxAll && valid.includes(fxAll)) out[k] = fxAll;
+      const v = params.get(`fx_${k}`);
+      if (v && valid.includes(v)) out[k] = v;
+    }
+    return Object.keys(out).length ? out : null;
+  };
+
   // Single-material column (`mono-ed`) is the default product unless URL explicitly overrides `model`
   const appState = {
     mode: initialMode,
@@ -192,6 +204,7 @@ export function initShowcaseApp(studioBridge) {
     qualityMode: params.get('quality') || (window.innerWidth < 768 ? 'performance' : 'balanced'),
     debugProfiler: params.get('debug') === '1' || params.get('debug') === 'true',
     atmosphereEnabled: params.get('atmosphere') !== '0',
+    postFx: parsePostFxParams(),
     timeHours: params.has('time') ? Math.max(0, Math.min(24, Number(params.get('time')) || 16.5)) : 16.5,
   };
 
@@ -290,6 +303,7 @@ export function initShowcaseApp(studioBridge) {
     qualityMode: appState.qualityMode,
     debugProfiler: appState.debugProfiler,
     atmosphereEnabled: appState.atmosphereEnabled,
+    postFx: appState.postFx,
     timeHours: appState.timeHours,
   });
 
@@ -961,6 +975,15 @@ export function initShowcaseApp(studioBridge) {
       stage.setExplode(Number(e.target.value) / 100);
     });
 
+    const syncFxButtons = () => {
+      const fx = stage.getPostFxSettings();
+      document.querySelectorAll('[data-fx-key][data-fx-level]').forEach((btn) => {
+        const active = fx[btn.dataset.fxKey] === btn.dataset.fxLevel;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    };
+
     const syncQualityButtons = () => {
       const cur = stage.getQualityMode();
       document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
@@ -968,11 +991,18 @@ export function initShowcaseApp(studioBridge) {
         btn.classList.toggle('active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
       });
+      syncFxButtons();
     };
     document.querySelectorAll('[data-quality-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.qualityMode = stage.setQualityMode(btn.dataset.qualityMode);
         syncQualityButtons();
+      });
+    });
+    document.querySelectorAll('[data-fx-key][data-fx-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stage.setPostFxLevel(btn.dataset.fxKey, btn.dataset.fxLevel);
+        syncFxButtons();
       });
     });
     syncQualityButtons();

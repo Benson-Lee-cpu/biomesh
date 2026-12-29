@@ -83,6 +83,7 @@ export class ShowcaseStage {
       qualityMode: initialState.qualityMode || (this.isMobile ? 'performance' : 'balanced'),
       debugProfiler: !!initialState.debugProfiler,
       atmosphereEnabled: initialState.atmosphereEnabled ?? true,
+      postFx: initialState.postFx || null,
       timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
       phosphorGlow: false,
       ventilation: false,
@@ -260,8 +261,12 @@ export class ShowcaseStage {
       renderer: this.renderer,
       scene: this.scene,
       camera: this.camera,
+      isMobile: this.isMobile,
+      prefersReducedMotion: this.prefersReducedMotion,
       initialPreset: this.qualityController.getPreset(),
+      initialSettings: this.state.postFx || null,
     });
+    this._lastMobileDegradeMs = 0;
 
     // ResizeObserver keeps viewport razor-sharp at any desktop/mobile split
     this._onWindowResize = () => this.resize();
@@ -664,6 +669,14 @@ export class ShowcaseStage {
 
   getQualityMode() {
     return this.qualityController ? this.qualityController.getMode() : this.state.qualityMode;
+  }
+
+  getPostFxSettings() {
+    return this.postProcessing?.getSettings?.() || {};
+  }
+
+  setPostFxLevel(key, level) {
+    return this.postProcessing?.setEffectLevel?.(key, level) || {};
   }
 
   setProfilerEnabled(enabled) {
@@ -1479,7 +1492,7 @@ export class ShowcaseStage {
       this._clampCameraToRoom();
       this.renderer.info.reset();
       if (this.postProcessing) {
-        this.postProcessing.render();
+        this.postProcessing.render(elapsed);
       } else {
         this.renderer.render(this.scene, this.camera);
       }
@@ -1489,6 +1502,16 @@ export class ShowcaseStage {
         const snap = this.profiler.getSnapshot();
         if (snap.samples >= 90 && this.qualityController.updateDynamicResolution(snap.avgFrameMs, nowMs)) {
           this.resize();
+        }
+        // SOP §0 & §7: If mobile FPS < 30, degrade post-FX in strict order (dof -> grain -> bloom)
+        if (
+          this.isMobile &&
+          snap.samples >= 90 &&
+          snap.avgFps < 30 &&
+          nowMs - this._lastMobileDegradeMs > 2500
+        ) {
+          this._lastMobileDegradeMs = nowMs;
+          this.postProcessing?.degradeOneStepForFPS?.();
         }
       }
       this._emitHotspots();

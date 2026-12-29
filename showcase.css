@@ -363,6 +363,54 @@ body[data-app-mode="studio"] #showcase-app {
   padding: 0 4px 4px;
 }
 
+.bm-fx-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 6px 6px;
+}
+
+.bm-fx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bm-fx-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.bm-fx-btn {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--lab-border);
+  background: transparent;
+  color: var(--lab-muted);
+  font-family: var(--lab-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 0;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.bm-fx-btn:hover {
+  color: var(--lab-text);
+  border-color: var(--lab-accent);
+}
+
+.bm-fx-btn.active {
+  background: var(--lab-accent);
+  border-color: var(--lab-accent);
+  color: var(--lab-bg);
+  font-weight: 700;
+}
+
 .bm-quality-btn {
   min-height: 36px;
   border: 1px solid var(--lab-border);
