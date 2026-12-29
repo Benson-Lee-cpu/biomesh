@@ -282,6 +282,8 @@ export class ShowcaseStage {
     // STEP 1: Clean Architectural Room Shell (600×500×320 cm, left cross-mullion window, no ceiling, 2cm corner chamfers)
     this.roomShell = new RoomShell({ skyTexture: this._skyCanvas.texture });
     this.envGroup.add(this.roomShell.group);
+    this._heroContactInner = this.roomShell.specimenContactInner;
+    this._heroContactOuter = this.roomShell.specimenContactOuter;
 
     // Keep fallback references pointed to shell materials for backward compatibility
     this.deskMat = this.roomShell.plinthMat;
@@ -1293,8 +1295,8 @@ export class ShowcaseStage {
       // Tie hero contact AO opacity smoothly to tray elevation during Exploded View
       if (this._heroContactInner && this._heroContactOuter) {
         const aoFade = Math.max(0.18, 1 - this._currentExplode * 0.78);
-        this._heroContactInner.material.opacity = 0.82 * aoFade;
-        this._heroContactOuter.material.opacity = 0.34 * aoFade;
+        this._heroContactInner.material.opacity = 0.54 * aoFade;
+        this._heroContactOuter.material.opacity = 0.36 * aoFade;
       }
 
       // 3. Phosphorescent Nightlight Glow Accent (gentle natural breathing / low-LUX warm amber-aqua)

@@ -17,7 +17,7 @@
  */
 
 import * as THREE from 'three';
-import { getCornerAOTexture } from '../proceduralAssets.js';
+import { getContactShadowTexture, getCornerAOTexture } from '../proceduralAssets.js';
 
 export const SHELL_DIMS = {
   FLOOR_Y: -720,          // -72 cm (specimen sits at y = 0, matching future 72 cm desk height)
@@ -47,10 +47,19 @@ export class RoomShell {
     this.group.name = 'ArchitecturalRoomShell';
     this._geometries = [];
     this._materials = [];
+    this._textures = [];
     this._skyTexture = skyTexture;
+    this.specimenContactInner = null;
+    this.specimenContactOuter = null;
 
     this._buildMaterials();
     this._buildGeometry();
+    this._buildContactAO();
+  }
+
+  _trackTex(t) {
+    this._textures.push(t);
+    return t;
   }
 
   _trackGeo(g) {
@@ -311,7 +320,7 @@ export class RoomShell {
     backFloorAo.position.set(backXCenter, floorY + 90, D.BACK_WALL_Z + 12);
     this.group.add(backFloorAo);
 
-    const leftBackAo = new THREE.Mesh(this._trackGeo(new THREE.PlaneGeometry(180, D.WALL_H)), aoMat);
+    const leftBackAo = new THREE.Mesh(this._trackGeo(new THREE.PlaneGeometry(D.WALL_H, 180)), aoMat);
     leftBackAo.position.set(D.LEFT_WALL_X + 90, midY, D.BACK_WALL_Z + 12);
     leftBackAo.rotation.z = -Math.PI * 0.5;
     this.group.add(leftBackAo);
@@ -322,7 +331,7 @@ export class RoomShell {
     this.group.add(leftFloorAo);
 
     // 6. Minimal Architectural Concrete Plinth grounding specimen at y = 0 (40×40×72 cm)
-    // Ensures specimen never floats in STEP 1 prior to STEP 5 desk/tabletop props.
+    // Ensures specimen never floats in STEP 1–4 prior to STEP 5 desk/tabletop props.
     this._addBox(
       'ShellSpecimenPlinth',
       400,
@@ -334,6 +343,178 @@ export class RoomShell {
       this.plinthMat,
       { castShadow: true, receiveShadow: true }
     );
+  }
+
+  /**
+   * Generate a soft rounded-rectangle radial falloff AO texture for square architectural bases
+   * (plinth, tabletop props, books) — darkest at contact footprint, fading smoothly outward.
+   */
+  _createRectContactAOTexture() {
+    const N = 256;
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, N, N);
+
+    // Layered soft blur-free rounded-rect falloff rings (outermost -> innermost contact core)
+    const steps = [
+      { pad: 12, alpha: 0.05 },
+      { pad: 24, alpha: 0.09 },
+      { pad: 36, alpha: 0.16 },
+      { pad: 48, alpha: 0.28 },
+      { pad: 58, alpha: 0.48 },
+      { pad: 66, alpha: 0.82 },
+    ];
+    for (const s of steps) {
+      const x = s.pad;
+      const y = s.pad;
+      const w = N - s.pad * 2;
+      const r = Math.max(6, Math.round((N * 0.5 - s.pad) * 0.22));
+      ctx.fillStyle = `rgba(6, 6, 6, ${s.alpha})`;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, w, r);
+      ctx.fill();
+    }
+    return this._trackTex(new THREE.CanvasTexture(c));
+  }
+
+  /**
+   * Helper: place a circular radial-gradient Contact AO patch (`opacity` strictly in [0.35, 0.55]).
+   */
+  addContactDisc(name, x, z, radius, opacity = 0.45, y = 0.6) {
+    const tex = getContactShadowTexture();
+    const mat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      })
+    );
+    const mesh = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2)),
+      mat
+    );
+    mesh.name = name;
+    mesh.position.set(x, y, z);
+    mesh.renderOrder = 2;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /**
+   * Helper: place a rectangular soft-falloff Contact AO patch beneath boxy bases.
+   */
+  addRectContact(name, x, z, width, depth, opacity = 0.48, y = SHELL_DIMS.FLOOR_Y + 0.8) {
+    if (!this._rectAoTex) this._rectAoTex = this._createRectContactAOTexture();
+    const mat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        map: this._rectAoTex,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      })
+    );
+    const mesh = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2)),
+      mat
+    );
+    mesh.name = name;
+    mesh.position.set(x, y, z);
+    mesh.renderOrder = 2;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /**
+   * STEP 3 — Grounded Contact Shadows (Realtime PCF Shadows + Calibrated Radial/Rect Fake AO Patches)
+   * All patch opacities strictly within SOP §3 [0.35, 0.55].
+   */
+  _buildContactAO() {
+    const D = SHELL_DIMS;
+    const floorY = D.FLOOR_Y;
+    const backXCenter = D.LEFT_WALL_X + D.BACK_WALL_W * 0.5;
+    const floorZCenter = D.BACK_WALL_Z + D.LEFT_WALL_D * 0.5;
+
+    // 1. Specimen Column -> Plinth Top Contact AO (y = 0)
+    // Darkest right at the column contact ring, tapering softly outward across the plinth top.
+    this.specimenContactInner = this.addContactDisc('ContactAO_SpecimenInner', 0, 0, 86, 0.54, 0.65);
+    this.specimenContactOuter = this.addContactDisc('ContactAO_SpecimenOuter', 0, 0, 154, 0.36, 0.42);
+
+    // 2. Concrete Plinth (400×400 mm) -> Concrete Floor Contact AO (y = -720)
+    this.addRectContact('ContactAO_PlinthFloorInner', 0, 0, 560, 560, 0.52, floorY + 1.0);
+    this.addRectContact('ContactAO_PlinthFloorOuter', 0, 0, 780, 780, 0.36, floorY + 0.6);
+
+    // 3. Floor-side Architectural Wall-Seam AO Strips (complements STEP 1 wall-side strips)
+    const cornerTex = getCornerAOTexture();
+    const floorSeamMat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        map: cornerTex,
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+      })
+    );
+
+    // Floor strip along back wall (z = -1800 -> -1560)
+    const backFloorHoriz = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(D.BACK_WALL_W, 240).rotateX(-Math.PI / 2)),
+      floorSeamMat
+    );
+    backFloorHoriz.name = 'ContactAO_BackFloorHoriz';
+    backFloorHoriz.position.set(backXCenter, floorY + 1.1, D.BACK_WALL_Z + 120);
+    backFloorHoriz.rotation.y = Math.PI; // Dark edge pressed flush into back wall z = -1800
+    backFloorHoriz.renderOrder = 1;
+    this.group.add(backFloorHoriz);
+
+    // Floor strip along left wall (x = -2200 -> -1960)
+    const leftFloorHoriz = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(D.LEFT_WALL_D, 240).rotateX(-Math.PI / 2)),
+      floorSeamMat
+    );
+    leftFloorHoriz.name = 'ContactAO_LeftFloorHoriz';
+    leftFloorHoriz.position.set(D.LEFT_WALL_X + 120, floorY + 1.1, floorZCenter);
+    leftFloorHoriz.rotation.y = -Math.PI * 0.5; // Dark edge pressed flush into left wall x = -2200
+    leftFloorHoriz.renderOrder = 1;
+    this.group.add(leftFloorHoriz);
+
+    // Left-wall side of the vertical left-back corner (x = -2200, z = -1800)
+    const cornerWallMat = this._trackMat(
+      new THREE.MeshBasicMaterial({
+        map: cornerTex,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+      })
+    );
+    const leftWallBackCorner = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(D.WALL_H, 200)),
+      cornerWallMat
+    );
+    leftWallBackCorner.name = 'ContactAO_LeftWallCorner';
+    leftWallBackCorner.position.set(D.LEFT_WALL_X + 10, floorY + D.WALL_H * 0.5, D.BACK_WALL_Z + 100);
+    leftWallBackCorner.rotation.set(0, Math.PI * 0.5, Math.PI * 0.5);
+    leftWallBackCorner.renderOrder = 1;
+    this.group.add(leftWallBackCorner);
+
+    // Window sill underside contact crease on left wall
+    const winYMin = floorY + D.WIN_SILL_H;
+    const sillUnderAo = new THREE.Mesh(
+      this._trackGeo(new THREE.PlaneGeometry(D.WIN_W + 60, 72)),
+      this._trackMat(
+        new THREE.MeshBasicMaterial({
+          map: cornerTex,
+          transparent: true,
+          opacity: 0.38,
+          depthWrite: false,
+        })
+      )
+    );
+    sillUnderAo.name = 'ContactAO_WindowSillUnderside';
+    sillUnderAo.position.set(D.LEFT_WALL_X + 4, winYMin - 44, D.WIN_CENTER_Z);
+    sillUnderAo.rotation.set(0, Math.PI * 0.5, Math.PI);
+    sillUnderAo.renderOrder = 1;
+    this.group.add(sillUnderAo);
   }
 
   applyScenePalette(sceneId = 'concrete', hours = 13.0) {
@@ -357,5 +538,7 @@ export class RoomShell {
     this._geometries = [];
     this._materials.forEach((m) => m.dispose());
     this._materials = [];
+    this._textures.forEach((t) => t.dispose());
+    this._textures = [];
   }
 }
