@@ -125,17 +125,48 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
   const nCtx = normalCanvas.getContext('2d');
   const nImg = nCtx.createImageData(N, N);
 
+  // STEP 4: Roughness map (crevices darker & rougher 0.90–0.98, ridges smoother 0.56–0.70)
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = N;
+  roughCanvas.height = N;
+  const rCtx = roughCanvas.getContext('2d');
+  const rImg = rCtx.createImageData(N, N);
+
+  // STEP 4: Crevice occlusion tint map (neutral 255 on raised ridges, darkened ~142 inside deep pores/fissures)
+  const creviceCanvas = document.createElement('canvas');
+  creviceCanvas.width = N;
+  creviceCanvas.height = N;
+  const cCtx = creviceCanvas.getContext('2d');
+  const cImg = cCtx.createImageData(N, N);
+
   const sample = (x, y) => heights[((y + N) % N) * N + ((x + N) % N)];
   const strength = 3.2;
 
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const idx = (y * N + x) * 4;
-      const g = Math.round(heights[y * N + x] * 255);
+      const hVal = heights[y * N + x];
+      const g = Math.round(hVal * 255);
       hImg.data[idx] = g;
       hImg.data[idx + 1] = g;
       hImg.data[idx + 2] = g;
       hImg.data[idx + 3] = 255;
+
+      // Recesses (low hVal) are rougher & darker; ridges (high hVal) catch subtle grazing sheen
+      const microVar = (hash2(x, y, N) - 0.5) * 0.05;
+      const roughVal = Math.max(0.54, Math.min(0.98, 0.96 - Math.pow(hVal, 1.15) * 0.38 + microVar));
+      const rv = Math.round(roughVal * 255);
+      rImg.data[idx] = rv;
+      rImg.data[idx + 1] = rv;
+      rImg.data[idx + 2] = rv;
+      rImg.data[idx + 3] = 255;
+
+      const occ = Math.max(0.54, Math.min(1.0, 0.55 + Math.pow(hVal, 0.82) * 0.45));
+      const cv = Math.round(occ * 255);
+      cImg.data[idx] = cv;
+      cImg.data[idx + 1] = cv;
+      cImg.data[idx + 2] = cv;
+      cImg.data[idx + 3] = 255;
 
       const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
       const l  = sample(x - 1, y),                           r  = sample(x + 1, y);
@@ -159,18 +190,43 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
   }
   hCtx.putImageData(hImg, 0, 0);
   nCtx.putImageData(nImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  cCtx.putImageData(cImg, 0, 0);
 
   const bumpMap = new THREE.CanvasTexture(heightCanvas);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(3, 3);
+  bumpMap.colorSpace = THREE.NoColorSpace;
   bumpMap.userData.sharedCached = true;
 
   const normalMap = new THREE.CanvasTexture(normalCanvas);
   normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
   normalMap.repeat.set(3, 3);
+  normalMap.colorSpace = THREE.NoColorSpace;
   normalMap.userData.sharedCached = true;
 
-  const set = { heightCanvas, normalCanvas, bumpMap, normalMap, heights, size: N };
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(3, 3);
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+  roughnessMap.userData.sharedCached = true;
+
+  const creviceMap = new THREE.CanvasTexture(creviceCanvas);
+  creviceMap.wrapS = creviceMap.wrapT = THREE.RepeatWrapping;
+  creviceMap.repeat.set(3, 3);
+  creviceMap.colorSpace = THREE.SRGBColorSpace;
+  creviceMap.userData.sharedCached = true;
+
+  const set = {
+    heightCanvas,
+    normalCanvas,
+    bumpMap,
+    normalMap,
+    roughnessMap,
+    creviceMap,
+    heights,
+    size: N,
+  };
   _biomimeticMapCache.set(textureId, set);
   return set;
 }

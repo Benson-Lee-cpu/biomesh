@@ -279,8 +279,12 @@ export class ShowcaseStage {
     this.nordicMats = {};
     this._skyCanvas = createDynamicSkyCanvas();
 
-    // STEP 1: Clean Architectural Room Shell (600×500×320 cm, left cross-mullion window, no ceiling, 2cm corner chamfers)
-    this.roomShell = new RoomShell({ skyTexture: this._skyCanvas.texture });
+    // STEP 1–4: Architectural Room Shell (600×500×320 cm, cross-mullion window, contact AO, full PBR maps)
+    this.roomShell = new RoomShell({
+      skyTexture: this._skyCanvas.texture,
+      isMobile: this.isMobile,
+      maxAnisotropy: this.renderer?.capabilities?.getMaxAnisotropy?.() || 4,
+    });
     this.envGroup.add(this.roomShell.group);
     this._heroContactInner = this.roomShell.specimenContactInner;
     this._heroContactOuter = this.roomShell.specimenContactOuter;
@@ -832,10 +836,24 @@ export class ShowcaseStage {
         }
         child.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       }
+      if (child.geometry && !child.geometry.attributes.uv1 && child.geometry.attributes.uv) {
+        child.geometry.setAttribute('uv1', child.geometry.attributes.uv);
+      }
+      if (child.material.userData.hasOwnAlbedoMap === undefined) {
+        child.material.userData.hasOwnAlbedoMap = !!(child.material.map && !child.material.map.userData?.sharedCached);
+      }
       child.material.normalMap = texSet.normalMap;
-      child.material.normalScale = new THREE.Vector2(0.85, 0.85);
+      child.material.normalScale = new THREE.Vector2(0.95, 0.95);
       child.material.bumpMap = texSet.bumpMap;
       child.material.bumpScale = 1.25;
+      // STEP 4: Roughness variation (recessed bark/pores rougher 0.90–0.98, ridges 0.56–0.70) + crevice darkening
+      child.material.roughnessMap = texSet.roughnessMap;
+      child.material.roughness = 1.0;
+      child.material.aoMap = texSet.creviceMap;
+      child.material.aoMapIntensity = 0.72;
+      if (!child.material.userData.hasOwnAlbedoMap) {
+        child.material.map = texSet.creviceMap;
+      }
       child.material.needsUpdate = true;
     });
   }
@@ -1367,7 +1385,13 @@ export class ShowcaseStage {
           const ud = c.material?.userData;
           if (ud && (ud.isSphagnumMoss || ud.isHydrophilicWood || ud.isVelamenRoot)) {
             c.material.color.lerpColors(ud.dryColor, ud.wetColor, this._wetness);
-            const baseR = ud.isSphagnumMoss ? 0.94 : ud.isVelamenRoot ? 0.84 : 0.86;
+            const baseR = ud.isSphagnumMoss
+              ? 0.94
+              : ud.isVelamenRoot
+                ? 0.84
+                : c.material.roughnessMap
+                  ? 1.0
+                  : 0.86;
             c.material.roughness = baseR - this._wetness * 0.34;
           }
         });

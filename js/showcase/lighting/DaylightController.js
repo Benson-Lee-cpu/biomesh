@@ -98,18 +98,18 @@ export class DaylightController {
     let shadowSoftness = 1.0;
 
     if (isMuseum) {
-      // Dark gallery spotlight mode: overhead key onto specimen, subtle ambient floor reflection
-      sunLight.position.set(-420, 2150, 460);
+      // Dark gallery spotlight mode: crisp overhead SpotLight onto specimen + reflective floor (roughness 0.25)
+      sunLight.position.set(-220, 2250, 260);
       sunLight.target.position.set(0, 0, 0);
-      sunColor.set('#EAEFF6');
-      sunIntensity = 1.35;
-      hemiIntensity = 0.24;
-      bounceIntensity = 0.10;
-      envIntensity = 0.34;
-      exposure = 1.12;
-      specimenSpotIntensity = 240;
-      nightInteriorIntensity = 760;
-      shadowSoftness = 0.85;
+      sunColor.set('#F2F4F8');
+      sunIntensity = 1.15;
+      hemiIntensity = 0.28;
+      bounceIntensity = 0.14;
+      envIntensity = 0.62;
+      exposure = 1.14;
+      specimenSpotIntensity = 420;
+      nightInteriorIntensity = 3600;
+      shadowSoftness = 0.75;
     } else if (isDawn) {
       // 05:12 – 08:30 Dawn: low warm peach-amber beam stretching long shadows onto back wall
       const t = (h - 5.2) / 3.3;
@@ -167,10 +167,13 @@ export class DaylightController {
       shadowSoftness = 1.25;
     }
 
-    // Scene tonal adjustments (preserve high contrast on concrete, warmer on walnut/oak)
+    // Scene tonal adjustments (SOP §4: walnut warm-low light, oak slightly brighter bounce, museum overhead SpotLight)
     if (sceneId === 'walnut') {
-      sunColor.lerp(new THREE.Color('#FFD8B0'), 0.28);
-      hemiIntensity *= 0.88;
+      sunColor.lerp(new THREE.Color('#FFC792'), 0.42);
+      sunLight.position.y = Math.max(1050, sunLight.position.y * 0.82);
+      sunIntensity *= 0.82;
+      hemiIntensity *= 0.96;
+      envIntensity *= 0.94;
       exposure = Math.min(1.14, exposure + 0.02);
     } else if (sceneId === 'oak') {
       hemiIntensity *= 1.06;
@@ -235,6 +238,20 @@ export class DaylightController {
 
     if (interiorNightSpot) {
       interiorNightSpot.intensity = nightInteriorIntensity;
+      if (isMuseum) {
+        interiorNightSpot.position.set(40, 1380, 140);
+        interiorNightSpot.target.position.set(0, 80, 0);
+        interiorNightSpot.angle = Math.PI * 0.25;
+        interiorNightSpot.penumbra = 0.58;
+        interiorNightSpot.color.set('#FFF5E8');
+      } else {
+        interiorNightSpot.position.set(160, 1650, 360);
+        interiorNightSpot.target.position.set(0, 40, 0);
+        interiorNightSpot.angle = Math.PI * 0.28;
+        interiorNightSpot.penumbra = 0.72;
+        interiorNightSpot.color.set('#FFD4A0');
+      }
+      interiorNightSpot.target.updateMatrixWorld();
     }
 
     this.envManager?.setIntensity(envIntensity);

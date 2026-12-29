@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { getContactShadowTexture, getCornerAOTexture } from '../proceduralAssets.js';
+import { ShellPBRTextureCache } from '../materials/ShellPBRTextures.js';
 
 export const SHELL_DIMS = {
   FLOOR_Y: -720,          // -72 cm (specimen sits at y = 0, matching future 72 cm desk height)
@@ -35,26 +36,65 @@ export const SHELL_DIMS = {
 };
 
 const SHELL_SCENE_PALETTES = {
-  concrete: { wall: '#94989B', floor: '#73777A', plinth: '#7E8285', bg: '#1A1D1E', sky: '#D9E4EE' },
-  oak:      { wall: '#E5DFD6', floor: '#B89B78', plinth: '#C8AD88', bg: '#201F1D', sky: '#E8EFF5' },
-  walnut:   { wall: '#4A504C', floor: '#463427', plinth: '#4C3626', bg: '#151716', sky: '#D8C7B4' },
-  museum:   { wall: '#1D2021', floor: '#151718', plinth: '#222526', bg: '#0A0C0A', sky: '#242C36' },
+  concrete: {
+    bg: '#1A1D1E',
+    sky: '#D9E4EE',
+    wallEnv: 0.68,
+    floorEnv: 1.48,
+    plinthEnv: 0.82,
+    wallNormal: 0.90,
+    floorNormal: 0.46,
+    plinthNormal: 0.56,
+  },
+  oak: {
+    bg: '#201F1D',
+    sky: '#E8EFF5',
+    wallEnv: 0.56,
+    floorEnv: 0.92,
+    plinthEnv: 0.88,
+    wallNormal: 0.42,
+    floorNormal: 0.56,
+    plinthNormal: 0.56,
+  },
+  walnut: {
+    bg: '#151716',
+    sky: '#D8C7B4',
+    wallEnv: 0.48,
+    floorEnv: 0.98,
+    plinthEnv: 0.92,
+    wallNormal: 0.48,
+    floorNormal: 0.58,
+    plinthNormal: 0.58,
+  },
+  museum: {
+    bg: '#0A0C0A',
+    sky: '#242C36',
+    wallEnv: 0.55,
+    floorEnv: 2.25,
+    plinthEnv: 0.95,
+    wallNormal: 0.48,
+    floorNormal: 0.22,
+    plinthNormal: 0.44,
+  },
 };
 
 export class RoomShell {
-  constructor({ skyTexture = null } = {}) {
+  constructor({ skyTexture = null, isMobile = false, maxAnisotropy = 4 } = {}) {
     this.group = new THREE.Group();
     this.group.name = 'ArchitecturalRoomShell';
     this._geometries = [];
     this._materials = [];
     this._textures = [];
     this._skyTexture = skyTexture;
+    this._pbrCache = new ShellPBRTextureCache({ isMobile, maxAnisotropy });
+    this._activeSceneId = null;
     this.specimenContactInner = null;
     this.specimenContactOuter = null;
 
     this._buildMaterials();
     this._buildGeometry();
     this._buildContactAO();
+    this.applyScenePalette('concrete', 13.0);
   }
 
   _trackTex(t) {
@@ -74,42 +114,55 @@ export class RoomShell {
 
   _buildMaterials() {
     const p = SHELL_SCENE_PALETTES.concrete;
+    const metalPbr = this._pbrCache.getWindowMetal();
 
-    // Base architectural materials (STEP 4 will upgrade full PBR maps: formwork seams, bolt holes, stains)
+    // STEP 4: Full PBR MeshStandardMaterials (color + roughnessMap + normalMap, zero flat surfaces).
+    // roughness = 1.0 so roughnessMap encodes exact calibrated physical roughness values directly.
     this.wallMat = this._trackMat(
       new THREE.MeshStandardMaterial({
         name: 'ShellWallMat',
-        color: new THREE.Color(p.wall),
-        roughness: 0.90,
+        color: new THREE.Color('#FFFFFF'),
+        roughness: 1.0,
         metalness: 0.0,
+        normalScale: new THREE.Vector2(p.wallNormal, p.wallNormal),
+        envMapIntensity: p.wallEnv,
       })
     );
 
     this.floorMat = this._trackMat(
       new THREE.MeshStandardMaterial({
         name: 'ShellFloorMat',
-        color: new THREE.Color(p.floor),
-        roughness: 0.65,
+        color: new THREE.Color('#FFFFFF'),
+        roughness: 1.0,
         metalness: 0.0,
+        normalScale: new THREE.Vector2(p.floorNormal, p.floorNormal),
+        envMapIntensity: p.floorEnv,
       })
     );
 
     this.plinthMat = this._trackMat(
       new THREE.MeshStandardMaterial({
         name: 'ShellPlinthMat',
-        color: new THREE.Color(p.plinth),
-        roughness: 0.82,
+        color: new THREE.Color('#FFFFFF'),
+        roughness: 1.0,
         metalness: 0.0,
+        normalScale: new THREE.Vector2(p.plinthNormal, p.plinthNormal),
+        envMapIntensity: p.plinthEnv,
       })
     );
 
-    // Dark architectural metal window frame & cross mullions
+    // Dark architectural steel window frame & cross mullions (SOP §4: metalness 0.9, roughness 0.35 + edge rust)
     this.windowMetalMat = this._trackMat(
       new THREE.MeshStandardMaterial({
         name: 'ShellWindowMetal',
-        color: new THREE.Color('#232629'),
-        roughness: 0.36,
-        metalness: 0.88,
+        color: new THREE.Color('#FFFFFF'),
+        map: metalPbr.map,
+        roughnessMap: metalPbr.roughnessMap,
+        normalMap: metalPbr.normalMap,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 1.0, // roughnessMap centered at 0.35 on bare metal, ~0.78 on oxidized rust specks
+        metalness: 0.90,
+        envMapIntensity: 1.25,
       })
     );
 
@@ -124,8 +177,49 @@ export class RoomShell {
     );
   }
 
-  _addBox(name, w, h, d, x, y, z, mat, { castShadow = false, receiveShadow = true } = {}) {
+  /**
+   * Project world-space millimeter UVs onto every face of a BoxGeometry so:
+   *  - Concrete 90×90 cm formwork panels (tileSizeMm = 1800 = 2×2 panels) align seamlessly across all wall segments
+   *  - Wood grain runs cleanly along the long horizontal axis with physical plank scale
+   *  - Window frame steel & plinth never exhibit stretched box UVs
+   */
+  _applyWorldScaleBoxUVs(geo, px, py, pz, tileSizeMm = 1800) {
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    const inv = 1 / tileSizeMm;
+    const D = SHELL_DIMS;
+
+    for (let i = 0; i < pos.count; i++) {
+      const wx = px + pos.getX(i);
+      const wy = py + pos.getY(i);
+      const wz = pz + pos.getZ(i);
+      const nx = Math.abs(norm.getX(i));
+      const ny = Math.abs(norm.getY(i));
+
+      let u;
+      let v;
+      if (ny > 0.5) {
+        // Horizontal surfaces (floor, sill, plinth top): U along room X long axis
+        u = (wx - D.LEFT_WALL_X) * inv;
+        v = (wz - D.BACK_WALL_Z) * inv;
+      } else if (nx > 0.5) {
+        // Left/right facing walls & jambs: U along room Z, V vertical from floor
+        u = (wz - D.BACK_WALL_Z) * inv;
+        v = (wy - D.FLOOR_Y) * inv;
+      } else {
+        // Front/back facing walls: U along room X from left corner, V vertical from floor
+        u = (wx - D.LEFT_WALL_X) * inv;
+        v = (wy - D.FLOOR_Y) * inv;
+      }
+      uv.setXY(i, u, v);
+    }
+    uv.needsUpdate = true;
+  }
+
+  _addBox(name, w, h, d, x, y, z, mat, { castShadow = false, receiveShadow = true, tileSizeMm = 1800 } = {}) {
     const geo = this._trackGeo(new THREE.BoxGeometry(w, h, d));
+    this._applyWorldScaleBoxUVs(geo, x, y, z, tileSizeMm);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = name;
     mesh.position.set(x, y, z);
@@ -239,16 +333,16 @@ export class RoomShell {
     const winMidY = (winYMin + winYMax) * 0.5;
 
     // Outer metal perimeter (top, bottom, back jamb, front jamb)
-    this._addBox('WinFrame_Top',   frameDepth, frameFace, D.WIN_W, frameX, winYMax - frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
-    this._addBox('WinFrame_Bot',   frameDepth, frameFace, D.WIN_W, frameX, winYMin + frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
-    this._addBox('WinFrame_Back',  frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMin + frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true });
-    this._addBox('WinFrame_Front', frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMax - frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinFrame_Top',   frameDepth, frameFace, D.WIN_W, frameX, winYMax - frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
+    this._addBox('WinFrame_Bot',   frameDepth, frameFace, D.WIN_W, frameX, winYMin + frameFace * 0.5, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
+    this._addBox('WinFrame_Back',  frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMin + frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
+    this._addBox('WinFrame_Front', frameDepth, D.WIN_H, frameFace, frameX, winMidY, winZMax - frameFace * 0.5, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
 
     // Cross mullions (十字分格): 1 vertical center bar + 1 horizontal center bar
     const mullionW = 40;
     const mullionDepth = 75;
-    this._addBox('WinMullion_V', mullionDepth, D.WIN_H - frameFace * 2, mullionW, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
-    this._addBox('WinMullion_H', mullionDepth, mullionW, D.WIN_W - frameFace * 2, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true });
+    this._addBox('WinMullion_V', mullionDepth, D.WIN_H - frameFace * 2, mullionW, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
+    this._addBox('WinMullion_H', mullionDepth, mullionW, D.WIN_W - frameFace * 2, frameX, winMidY, D.WIN_CENTER_Z, this.windowMetalMat, { castShadow: true, receiveShadow: true, tileSizeMm: 420 });
 
     // Architectural window sill ledge (sits cleanly inside reveal)
     this._addBox('WinSillLedge', D.WALL_THICK + 40, 26, D.WIN_W + 60, D.LEFT_WALL_X - D.WALL_THICK * 0.45, winYMin - 8, D.WIN_CENTER_Z, this.wallMat, { castShadow: true, receiveShadow: true });
@@ -341,7 +435,7 @@ export class RoomShell {
       floorY + 360,
       0,
       this.plinthMat,
-      { castShadow: true, receiveShadow: true }
+      { castShadow: true, receiveShadow: true, tileSizeMm: 900 }
     );
   }
 
@@ -518,12 +612,30 @@ export class RoomShell {
   }
 
   applyScenePalette(sceneId = 'concrete', hours = 13.0) {
-    const p = SHELL_SCENE_PALETTES[sceneId] || SHELL_SCENE_PALETTES.concrete;
-    this.wallMat.color.set(p.wall);
-    this.floorMat.color.set(p.floor);
-    this.plinthMat.color.set(p.plinth);
+    const id = SHELL_SCENE_PALETTES[sceneId] ? sceneId : 'concrete';
+    const p = SHELL_SCENE_PALETTES[id];
 
-    const isNight = hours >= 20.5 || hours <= 5.2 || sceneId === 'museum';
+    if (this._activeSceneId !== id) {
+      this._activeSceneId = id;
+      const sets = this._pbrCache.getSceneSets(id);
+
+      const bindSet = (mat, set, normScale, envInt) => {
+        mat.color.set('#FFFFFF');
+        mat.map = set.map;
+        mat.roughnessMap = set.roughnessMap;
+        mat.normalMap = set.normalMap;
+        mat.normalScale.set(normScale, normScale);
+        mat.roughness = 1.0;
+        mat.envMapIntensity = envInt;
+        mat.needsUpdate = true;
+      };
+
+      bindSet(this.wallMat, sets.wall, p.wallNormal, p.wallEnv);
+      bindSet(this.floorMat, sets.floor, p.floorNormal, p.floorEnv);
+      bindSet(this.plinthMat, sets.plinth, p.plinthNormal, p.plinthEnv);
+    }
+
+    const isNight = hours >= 20.5 || hours <= 5.2 || id === 'museum';
     const isDusk = !isNight && (hours >= 17.2 || hours <= 7.5);
     if (!this._skyTexture) {
       this.skyMat.color.set(isNight ? '#161D28' : isDusk ? '#F2C69C' : p.sky);
@@ -540,5 +652,6 @@ export class RoomShell {
     this._materials = [];
     this._textures.forEach((t) => t.dispose());
     this._textures = [];
+    this._pbrCache?.dispose();
   }
 }
