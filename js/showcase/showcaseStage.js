@@ -74,6 +74,118 @@ const CAMERA_PRESETS = {
   },
 };
 
+function createWaterDropletTexture() {
+  const N = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(N * 0.44, N * 0.42, 2, N * 0.5, N * 0.54, N * 0.44);
+  g.addColorStop(0.0, 'rgba(255, 255, 255, 0.98)');
+  g.addColorStop(0.32, 'rgba(210, 244, 255, 0.92)');
+  g.addColorStop(0.72, 'rgba(130, 218, 242, 0.62)');
+  g.addColorStop(1.0, 'rgba(130, 218, 242, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, N, N);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function createWaterMistTexture() {
+  const N = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(N * 0.5, N * 0.5, 2, N * 0.5, N * 0.5, N * 0.48);
+  g.addColorStop(0.0, 'rgba(232, 247, 255, 0.55)');
+  g.addColorStop(0.45, 'rgba(208, 236, 250, 0.24)');
+  g.addColorStop(1.0, 'rgba(200, 232, 248, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, N, N);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * §10 Wet Desk Sheen Puddle Reflection Maps (organic damp splash ring + foreground beads)
+ */
+function createWetDeskPuddleMaps() {
+  const N = 256;
+  const aCan = document.createElement('canvas');
+  aCan.width = aCan.height = N;
+  const aCtx = aCan.getContext('2d');
+  aCtx.fillStyle = '#000000';
+  aCtx.fillRect(0, 0, N, N);
+
+  const cx = N * 0.5;
+  const cy = N * 0.5;
+  for (let k = 0; k < 18; k++) {
+    const ang = (k / 18) * Math.PI * 2;
+    const dist = 56 + ((k * 37) % 24);
+    const rx = cx + Math.cos(ang) * dist;
+    const ry = cy + Math.sin(ang) * dist + 8;
+    const rad = 22 + ((k * 19) % 18);
+    const g = aCtx.createRadialGradient(rx, ry, rad * 0.12, rx, ry, rad);
+    g.addColorStop(0.0, 'rgba(255, 255, 255, 0.85)');
+    g.addColorStop(0.6, 'rgba(220, 220, 220, 0.45)');
+    g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    aCtx.fillStyle = g;
+    aCtx.beginPath();
+    aCtx.arc(rx, ry, rad, 0, Math.PI * 2);
+    aCtx.fill();
+  }
+  for (let i = 0; i < 42; i++) {
+    const h1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    const h2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const u1 = h1 - Math.floor(h1);
+    const u2 = h2 - Math.floor(h2);
+    const ang = u1 * Math.PI * 2;
+    const dist = 48 + u2 * 68;
+    const bx = cx + Math.cos(ang) * dist;
+    const by = cy + Math.sin(ang) * dist + 10;
+    const br = 2.5 + ((i * 13) % 6);
+    const g = aCtx.createRadialGradient(bx, by, 0.5, bx, by, br);
+    g.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+    g.addColorStop(0.75, 'rgba(235, 235, 235, 0.65)');
+    g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    aCtx.fillStyle = g;
+    aCtx.beginPath();
+    aCtx.arc(bx, by, br, 0, Math.PI * 2);
+    aCtx.fill();
+  }
+
+  const img = aCtx.getImageData(0, 0, N, N).data;
+  const nCan = document.createElement('canvas');
+  nCan.width = nCan.height = N;
+  const nCtx = nCan.getContext('2d');
+  const nImg = nCtx.createImageData(N, N);
+  const nd = nImg.data;
+  const samp = (x, y) => img[(Math.max(0, Math.min(N - 1, y)) * N + Math.max(0, Math.min(N - 1, x))) * 4] / 255;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const gx = (samp(x + 1, y) - samp(x - 1, y)) * 1.6;
+      const gy = (samp(x, y + 1) - samp(x, y - 1)) * 1.6;
+      let nx = -gx;
+      let ny = -gy;
+      let nz = 1.0;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      const idx = (y * N + x) * 4;
+      nd[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+      nd[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+      nd[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+      nd[idx + 3] = 255;
+    }
+  }
+  nCtx.putImageData(nImg, 0, 0);
+
+  const alphaMap = new THREE.CanvasTexture(aCan);
+  alphaMap.colorSpace = THREE.NoColorSpace;
+  const normalMap = new THREE.CanvasTexture(nCan);
+  normalMap.colorSpace = THREE.NoColorSpace;
+  return { alphaMap, normalMap };
+}
+
 export class ShowcaseStage {
   constructor(canvas, callbacks = {}, initialState = {}) {
     this.canvas = canvas;
@@ -125,6 +237,7 @@ export class ShowcaseStage {
 
     // Dynamic simulation variables
     this._wetness = 0;
+    this._prevAppliedWetness = 0;
     this._wateringTimer = 0;
     this._targetExplode = 0;
     this._currentExplode = 0;
@@ -536,104 +649,241 @@ export class ShowcaseStage {
     this.waterGroup = new THREE.Group();
     this.waterGroup.visible = false;
 
-    const count = this.isMobile ? 54 : 92;
+    const dropletTex = createWaterDropletTexture();
+    const mistTex = createWaterMistTexture();
+    this._waterSimTextures = [dropletTex, mistTex];
+
+    // 1. Crisp glossy falling & trickling water droplets landing on Platycerium fronds & outer column
+    const count = this.isMobile ? 84 : 148;
     this._waterDrops = [];
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = 6 + Math.random() * 44;
+      const frontBias = i % 5 !== 0;
+      const ang = frontBias
+        ? (-0.18 + Math.random() * 1.36) * Math.PI
+        : Math.random() * Math.PI * 2;
+      const rad = frontBias ? 42 + Math.random() * 54 : 54 + Math.random() * 18;
       this._waterDrops.push({
         ang,
         rad,
-        y: 260 + Math.random() * 140,
-        speed: 115 + Math.random() * 95,
+        y: 245 + Math.random() * 145,
+        speed: 125 + Math.random() * 110,
         trickle: i % 3 !== 0,
       });
     }
     const dropGeo = new THREE.BufferGeometry();
     dropGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const dropMat = new THREE.PointsMaterial({
-      color: new THREE.Color('#9FE8F5'),
-      size: 5.5,
+      map: dropletTex,
+      color: new THREE.Color('#E8F9FF'),
+      size: 11.5,
+      sizeAttenuation: true,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.94,
+      alphaTest: 0.04,
       depthWrite: false,
     });
     this._waterPoints = new THREE.Points(dropGeo, dropMat);
+    this._waterPoints.renderOrder = 8;
     this.waterGroup.add(this._waterPoints);
 
-    // Concentric ripples inside the bottom Drainage Tray!
+    // 2. Fine atomized overhead water mist plume wrapping the plant crown (§9.5)
+    const mistCount = this.isMobile ? 28 : 52;
+    this._waterMist = [];
+    const mPos = new Float32Array(mistCount * 3);
+    for (let i = 0; i < mistCount; i++) {
+      const ang = (-0.25 + Math.random() * 1.5) * Math.PI;
+      this._waterMist.push({
+        ang,
+        rad: 24 + Math.random() * 68,
+        y: 135 + Math.random() * 195,
+        speed: 22 + Math.random() * 30,
+        drift: (Math.random() - 0.5) * 14,
+      });
+    }
+    const mistGeo = new THREE.BufferGeometry();
+    mistGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+    const mistMat = new THREE.PointsMaterial({
+      map: mistTex,
+      color: new THREE.Color('#E6F5FF'),
+      size: 46,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    this._waterMistPoints = new THREE.Points(mistGeo, mistMat);
+    this._waterMistPoints.renderOrder = 7;
+    this.waterGroup.add(this._waterMistPoints);
+
+    // 3. Concentric ripples inside the bottom Drainage Tray
     this._ripples = [];
     for (let r = 0; r < 4; r++) {
-      const ringGeo = new THREE.RingGeometry(8, 10.2, 36).rotateX(-Math.PI / 2);
+      const ringGeo = new THREE.RingGeometry(8, 10.6, 36).rotateX(-Math.PI / 2);
       const ringMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color('#6FE3DF'),
+        color: new THREE.Color('#86F4F0'),
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
       const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.y = 14.6;
+      ring.position.y = 14.8;
       this._ripples.push({ mesh: ring, phase: r * 0.25 });
       this.waterGroup.add(ring);
     }
 
     this.scene.add(this.waterGroup);
+
+    // 4. §10 Wet Desk Sheen Reflection Puddle (clear dark-wet glossy water film catching window reflections)
+    const puddleMaps = createWetDeskPuddleMaps();
+    this._waterSimTextures.push(puddleMaps.alphaMap, puddleMaps.normalMap);
+    const puddleMat = new THREE.MeshPhysicalMaterial({
+      name: 'WetDeskSheenPuddleMat',
+      color: new THREE.Color('#3C464C'),
+      roughness: 0.04,
+      metalness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 3.4,
+      alphaMap: puddleMaps.alphaMap,
+      normalMap: puddleMaps.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    this._wetDeskPuddle = new THREE.Mesh(
+      new THREE.PlaneGeometry(340, 340).rotateX(-Math.PI / 2),
+      puddleMat
+    );
+    this._wetDeskPuddle.name = 'WetDeskSheenReflection';
+    this._wetDeskPuddle.position.set(0, 0.9, 14);
+    this._wetDeskPuddle.renderOrder = 3;
+    this._wetDeskPuddle.visible = false;
+    this.scene.add(this._wetDeskPuddle);
   }
 
   _buildConvectionSimulation() {
     this.airflowGroup = new THREE.Group();
     this.airflowGroup.visible = false;
 
-    // 6 low-density helical streamlines rising from bottom open lattice through Gyroid chimney
+    const dropletTex = this._waterSimTextures?.[0] || createWaterDropletTexture();
+    this._upAxis = new THREE.Vector3(0, 1, 0);
+    this._airTmpTan = new THREE.Vector3();
+
+    // 1. 6 visible external 3D helical streamtubes (radius 1.9 mm, sweeping OUTSIDE the r=55 mm column!)
+    this._airCurves = [];
     this._airStreamMeshes = [];
+    this._airArrows = [];
+
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#58E8D4'),
+      transparent: true,
+      opacity: 0.60,
+      depthWrite: false,
+    });
+    const arrowGeo = new THREE.ConeGeometry(5.6, 17, 10);
+    const arrowMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#A8FFF0'),
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    });
+
     for (let s = 0; s < 6; s++) {
-      const baseAng = (s / 6) * Math.PI * 2;
+      const baseAng = (s / 6) * Math.PI * 2 + 0.25;
       const pts = [];
       for (let k = 0; k <= 24; k++) {
         const t = k / 24;
-        const y = 8 + t * 345;
-        // Converge from wide bottom intake into internal Gyroid core, then flare gently out top
-        const rProfile = t < 0.2 ? 68 * (1 - t * 2.2) : 26 + Math.sin(t * Math.PI * 2) * 9 + (t > 0.8 ? (t - 0.8) * 95 : 0);
-        const ang = baseAng + t * Math.PI * 2.4;
+        const y = 10 + t * 295;
+        let rProfile;
+        if (t < 0.18) {
+          rProfile = 98 - (t / 0.18) * 28;
+        } else if (t < 0.76) {
+          rProfile = 69 + Math.sin((t - 0.18) * Math.PI * 2.2) * 5;
+        } else {
+          const et = (t - 0.76) / 0.24;
+          rProfile = 69 - et * 14 + et * et * 52;
+        }
+        const ang = baseAng + t * Math.PI * 1.65;
         pts.push(new THREE.Vector3(Math.cos(ang) * rProfile, y, Math.sin(ang) * rProfile));
       }
       const curve = new THREE.CatmullRomCurve3(pts);
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(50));
-      const lineMat = new THREE.LineBasicMaterial({
-        color: new THREE.Color('#48D1CC'),
-        transparent: true,
-        opacity: 0.34,
-      });
-      const line = new THREE.Line(lineGeo, lineMat);
-      this._airStreamMeshes.push(line);
-      this.airflowGroup.add(line);
+      this._airCurves.push(curve);
+
+      const tubeGeo = new THREE.TubeGeometry(curve, 44, 1.9, 6, false);
+      const tube = new THREE.Mesh(tubeGeo, tubeMat);
+      tube.renderOrder = 9;
+      this._airStreamMeshes.push(tube);
+      this.airflowGroup.add(tube);
+
+      // 3 animated upward directional arrow cones per streamline (18 total)
+      for (let a = 0; a < 3; a++) {
+        const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+        arrow.renderOrder = 10;
+        this.airflowGroup.add(arrow);
+        this._airArrows.push({
+          mesh: arrow,
+          curve,
+          t: (a / 3 + s * 0.09) % 1,
+          speed: 0.22 + (s % 2) * 0.04,
+        });
+      }
     }
 
-    // Rising bioluminescent-cyan micro-particles (#48D1CC)
-    const pCount = this.isMobile ? 42 : 76;
+    // 2. Rising cyan-mint convection micro-particles wrapping outside the column
+    const pCount = this.isMobile ? 48 : 84;
     this._airParticles = [];
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
       this._airParticles.push({
         t: Math.random(),
-        speed: 0.16 + Math.random() * 0.14,
-        baseAng: Math.random() * Math.PI * 2,
-        radialJitter: 0.7 + Math.random() * 0.55,
+        speed: 0.18 + Math.random() * 0.14,
+        curveIdx: i % 6,
+        radialOffset: (Math.random() - 0.5) * 18,
       });
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
-      color: new THREE.Color('#48D1CC'),
-      size: 4.4,
+      map: dropletTex,
+      color: new THREE.Color('#8CFFE8'),
+      size: 7.2,
+      sizeAttenuation: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.85,
+      alphaTest: 0.04,
       depthWrite: false,
     });
     this._airPoints = new THREE.Points(pGeo, pMat);
+    this._airPoints.renderOrder = 9;
     this.airflowGroup.add(this._airPoints);
+
+    // 3. §9.5 Razor-Sharp DOM-Projected Lab Callout Labels (zero DoF blur, crisp on desktop & 375px mobile)
+    this._airLabelSpecs = [
+      { main: 'INLET ↑', sub: 'DRY AIR', pos: new THREE.Vector3(106, 26, 48) },
+      { main: 'UPFLOW ↑', sub: 'CHIMNEY', pos: new THREE.Vector3(-106, 148, 34) },
+      { main: 'EXHAUST ↑', sub: 'MOIST AIR', pos: new THREE.Vector3(78, 252, 16) },
+    ];
+    this._airLabelProj = new THREE.Vector3();
+    this._airLabelLayer = null;
+    this._airLabelEls = [];
+    const host = this.canvas?.parentElement;
+    if (host) {
+      const layer = document.createElement('div');
+      layer.className = 'bm-airflow-labels hidden';
+      layer.setAttribute('aria-hidden', 'true');
+      this._airLabelEls = this._airLabelSpecs.map((spec) => {
+        const el = document.createElement('div');
+        el.className = 'bm-airflow-tag';
+        el.innerHTML = `<strong>${spec.main}</strong><span>${spec.sub}</span>`;
+        layer.appendChild(el);
+        return el;
+      });
+      host.appendChild(layer);
+      this._airLabelLayer = layer;
+    }
 
     this.scene.add(this.airflowGroup);
   }
@@ -1165,6 +1415,9 @@ export class ShowcaseStage {
   setVentilation(enabled) {
     this.state.ventilation = !!enabled;
     this.airflowGroup.visible = this.state.ventilation;
+    if (this._airLabelLayer) {
+      this._airLabelLayer.classList.toggle('hidden', !this.state.ventilation);
+    }
   }
 
   /**
@@ -1499,89 +1752,159 @@ export class ShowcaseStage {
       updateGlowRings(this.substrateGroup);
       updateGlowRings(this.standaloneTrayGroup);
 
-      // 4. Watering Droplet Percolation & Sphagnum Moss / PLA-Wood Wetting
+      // 4. Watering Droplet Cascade, Fine Mist Plume, Leaf Wetness Sheen & §10 Wet Desk Puddle Reflection
       if (this._wateringTimer > 0) {
         this._wateringTimer -= dt;
-        this._wetness = Math.min(1, this._wetness + dt * 0.55);
+        this._wetness = Math.min(1, this._wetness + dt * 0.85);
 
-        const topY = this.substrateSizeMm.y + 70;
+        const topY = this.substrateSizeMm.y + 110;
         const posAttr = this._waterPoints.geometry.attributes.position;
-        const maxR = Math.max(28, Math.min(60, this.substrateSizeMm.x * 0.48));
+        const maxR = Math.max(46, Math.min(72, this.substrateSizeMm.x * 0.56));
 
         for (let i = 0; i < this._waterDrops.length; i++) {
           const d = this._waterDrops[i];
           d.y -= d.speed * dt;
-          if (d.y < 15) {
-            if (this._wateringTimer > 0.6) {
-              d.y = topY + Math.random() * 45;
+          if (d.y < 12) {
+            if (this._wateringTimer > 0.55) {
+              d.y = topY + Math.random() * 55;
             } else {
-              d.y = -500; // Hide finished drops cleanly
+              d.y = -500;
             }
           }
-          // Capillary cling along outer bark below substrate top
           const rNow = d.y < this.substrateSizeMm.y && d.trickle
-            ? maxR * (0.92 + 0.08 * Math.sin(d.y * 0.15))
-            : Math.min(d.rad, maxR * 0.78);
+            ? Math.max(maxR + 4, d.rad * 0.88 + Math.sin(d.y * 0.14) * 5)
+            : d.rad;
           posAttr.setXYZ(i, Math.cos(d.ang) * rNow, d.y, Math.sin(d.ang) * rNow);
         }
         posAttr.needsUpdate = true;
 
-        // Animate concentric ripples in bottom Drainage Tray
+        if (this._waterMistPoints && this._waterMist) {
+          const mAttr = this._waterMistPoints.geometry.attributes.position;
+          for (let i = 0; i < this._waterMist.length; i++) {
+            const m = this._waterMist[i];
+            m.y -= m.speed * dt;
+            m.ang += dt * 0.22;
+            if (m.y < 75) {
+              m.y = topY - 10 + Math.random() * 45;
+            }
+            const mr = m.rad + Math.sin(elapsed * 1.4 + i) * 6;
+            mAttr.setXYZ(i, Math.cos(m.ang) * mr + m.drift * 0.4, m.y, Math.sin(m.ang) * mr + 16);
+          }
+          mAttr.needsUpdate = true;
+          this._waterMistPoints.material.opacity = 0.28 * Math.min(1, this._wateringTimer * 0.9);
+        }
+
         this._ripples.forEach((rip) => {
-          rip.phase = (rip.phase + dt * 0.75) % 1;
-          const s = 0.35 + rip.phase * 5.2;
+          rip.phase = (rip.phase + dt * 0.82) % 1;
+          const s = 0.4 + rip.phase * 5.6;
           rip.mesh.scale.set(s, 1, s);
-          rip.mesh.material.opacity = (1 - rip.phase) * 0.65 * Math.min(1, this._wateringTimer);
+          rip.mesh.material.opacity = (1 - rip.phase) * 0.78 * Math.min(1, this._wateringTimer);
         });
 
         if (this._wateringTimer <= 0) {
           this.waterGroup.visible = false;
         }
       } else if (this._wetness > 0) {
-        // Gradual convective drying (faster when Bottom Lattice Ventilation is on!)
-        const dryRate = this.state.ventilation ? 0.09 : 0.025;
+        const dryRate = this.state.ventilation ? 0.11 : 0.032;
         this._wetness = Math.max(0, this._wetness - dt * dryRate);
       }
 
-      // Apply moisture darkening to Sphagnum Moss Pad, Hydrophilic PLA-Wood, & Orchid Velamen Roots!
-      const applyWetness = (grp) => {
-        if (!grp) return;
-        grp.traverse((c) => {
-          const ud = c.material?.userData;
-          if (ud && (ud.isSphagnumMoss || ud.isHydrophilicWood || ud.isVelamenRoot)) {
-            c.material.color.lerpColors(ud.dryColor, ud.wetColor, this._wetness);
-            const baseR = ud.isSphagnumMoss
-              ? 0.94
-              : ud.isVelamenRoot
-                ? 0.84
-                : c.material.roughnessMap
-                  ? 1.0
-                  : 0.86;
-            c.material.roughness = baseR - this._wetness * 0.34;
-          }
-        });
-      };
-      applyWetness(this.plantGroup);
-      applyWetness(this.substrateGroup);
+      if (this._wetness > 0.001 || this._prevAppliedWetness > 0.001) {
+        this._prevAppliedWetness = this._wetness;
+        const w = this._wetness;
 
-      // 5. Bottom Chimney Convection (#48D1CC) Rising Particles
-      if (this.state.ventilation && this.airflowGroup.visible) {
-        const pAttr = this._airPoints.geometry.attributes.position;
-        const topH = this.substrateSizeMm.y + 40;
-        for (let i = 0; i < this._airParticles.length; i++) {
-          const p = this._airParticles[i];
-          p.t = (p.t + p.speed * dt) % 1;
-          const y = 10 + p.t * topH;
-          const r = p.t < 0.22
-            ? (65 * (1 - p.t * 2.1)) * p.radialJitter
-            : (24 + (p.t > 0.78 ? (p.t - 0.78) * 110 : 0)) * p.radialJitter;
-          const ang = p.baseAng + p.t * Math.PI * 2.6 + elapsed * 0.4;
-          pAttr.setXYZ(i, Math.cos(ang) * r, y, Math.sin(ang) * r);
+        if (this.plantGroup) {
+          this.plantGroup.traverse((c) => {
+            if (!c.isMesh || !c.material) return;
+            const mat = c.material;
+            const ud = mat.userData || (mat.userData = {});
+            if (ud.isSphagnumMoss || ud.isHydrophilicWood || ud.isVelamenRoot) {
+              mat.color.lerpColors(ud.dryColor, ud.wetColor, w);
+              const baseR = ud.isSphagnumMoss ? 0.94 : ud.isVelamenRoot ? 0.84 : mat.roughnessMap ? 1.0 : 0.86;
+              mat.roughness = baseR - w * 0.36;
+            } else {
+              if (ud._origRoughness === undefined) {
+                ud._origRoughness = Number.isFinite(mat.roughness) ? mat.roughness : 0.72;
+                ud._origColor = mat.color ? mat.color.clone() : new THREE.Color('#FFFFFF');
+                ud._dampColor = ud._origColor.clone().multiplyScalar(0.82);
+                ud._origEnvInt = Number.isFinite(mat.envMapIntensity) ? mat.envMapIntensity : 1.0;
+              }
+              mat.roughness = Math.max(0.14, ud._origRoughness * (1 - 0.74 * w));
+              mat.envMapIntensity = ud._origEnvInt + w * 1.45;
+              if (mat.color && ud._origColor && ud._dampColor) {
+                mat.color.lerpColors(ud._origColor, ud._dampColor, w * 0.65);
+              }
+            }
+          });
         }
-        pAttr.needsUpdate = true;
-        this._airStreamMeshes.forEach((ln, idx) => {
-          ln.rotation.y = Math.sin(elapsed * 0.5 + idx) * 0.12;
-        });
+
+        if (this.substrateGroup) {
+          this.substrateGroup.traverse((c) => {
+            if (!c.isMesh || !c.material) return;
+            const mat = c.material;
+            const ud = mat.userData || {};
+            if (ud.isSphagnumMoss || ud.isHydrophilicWood || ud.isVelamenRoot) {
+              mat.color.lerpColors(ud.dryColor, ud.wetColor, w);
+              mat.roughness = (mat.roughnessMap ? 1.0 : 0.86) - w * 0.34;
+            }
+            if (mat.isMeshPhysicalMaterial) {
+              mat.clearcoat = 0.14 + w * 0.72;
+              mat.clearcoatRoughness = 0.44 - w * 0.34;
+            }
+          });
+        }
+
+        if (this._wetDeskPuddle) {
+          this._wetDeskPuddle.visible = w > 0.01;
+          this._wetDeskPuddle.material.opacity = Math.min(0.42, w * 0.46);
+        }
+      }
+
+      // 5. Bottom Chimney Convection (#58E8D4) 3D Streamtubes + Directional Arrow Cones + Rising Particles
+      if (this.state.ventilation && this.airflowGroup.visible) {
+        if (this._airArrows) {
+          for (let i = 0; i < this._airArrows.length; i++) {
+            const a = this._airArrows[i];
+            if (!this.prefersReducedMotion) {
+              a.t = (a.t + a.speed * dt) % 1;
+            }
+            const tClamped = Math.max(0.02, Math.min(0.97, a.t));
+            a.curve.getPointAt(tClamped, a.mesh.position);
+            a.curve.getTangentAt(tClamped, this._airTmpTan).normalize();
+            a.mesh.quaternion.setFromUnitVectors(this._upAxis, this._airTmpTan);
+          }
+        }
+        if (this._airPoints && this._airCurves?.length) {
+          const pAttr = this._airPoints.geometry.attributes.position;
+          const pt = this._airTmpTan;
+          for (let i = 0; i < this._airParticles.length; i++) {
+            const p = this._airParticles[i];
+            if (!this.prefersReducedMotion) {
+              p.t = (p.t + p.speed * dt) % 1;
+            }
+            const curve = this._airCurves[p.curveIdx];
+            curve.getPointAt(Math.max(0.01, Math.min(0.99, p.t)), pt);
+            const rLen = Math.hypot(pt.x, pt.z) || 1;
+            const scaleR = (rLen + p.radialOffset) / rLen;
+            pAttr.setXYZ(i, pt.x * scaleR, pt.y, pt.z * scaleR);
+          }
+          pAttr.needsUpdate = true;
+        }
+        // Project crisp DOM-overlay AIRFLOW callout tags (bypassing 3D DoF blur)
+        if (this._airLabelLayer && this._airLabelEls?.length) {
+          const w = this.canvas.clientWidth || 1;
+          const h = this.canvas.clientHeight || 1;
+          for (let i = 0; i < this._airLabelSpecs.length; i++) {
+            const sp = this._airLabelSpecs[i];
+            const el = this._airLabelEls[i];
+            this._airLabelProj.copy(sp.pos).project(this.camera);
+            const sx = (this._airLabelProj.x * 0.5 + 0.5) * w;
+            const sy = (-this._airLabelProj.y * 0.5 + 0.5) * h;
+            const clampedX = Math.max(48, Math.min(w - 58, sx));
+            const clampedY = Math.max(58, Math.min(h - 26, sy));
+            el.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          }
+        }
       }
 
       // 5b. Signature Acid-Lime Base Pixel Disintegration Particles (respects prefers-reduced-motion)
@@ -1661,6 +1984,19 @@ export class ShowcaseStage {
     disposeObject3D(this.envGroup);
     disposeObject3D(this.waterGroup);
     disposeObject3D(this.airflowGroup);
+    if (this._wetDeskPuddle) {
+      this.scene?.remove(this._wetDeskPuddle);
+      this._wetDeskPuddle.geometry?.dispose();
+      this._wetDeskPuddle.material?.dispose();
+      this._wetDeskPuddle = null;
+    }
+    this._waterSimTextures?.forEach((t) => t?.dispose?.());
+    this._waterSimTextures = [];
+    if (this._airLabelLayer) {
+      this._airLabelLayer.remove();
+      this._airLabelLayer = null;
+      this._airLabelEls = [];
+    }
     if (this._baseLimePoints) {
       this.scene?.remove(this._baseLimePoints);
       this._baseLimePoints.geometry?.dispose();

@@ -486,23 +486,23 @@ body[data-app-mode="studio"] #showcase-app {
   white-space: nowrap;
 }
 
-/* Bottom-Left Editorial Title (compact corner placement so it never collides with hero column) */
+/* Bottom-Left Editorial Title (compact corner placement so it never overlaps hero column or tray) */
 .bm-stage-title-overlay {
   position: absolute;
-  left: 24px;
-  bottom: 20px;
-  max-width: 340px;
-  padding: 10px 14px;
-  background: rgba(10, 12, 10, 0.74);
+  left: 16px;
+  bottom: 14px;
+  max-width: 268px;
+  padding: 8px 12px;
+  background: rgba(10, 12, 10, 0.76);
   border: 1px solid var(--lab-border);
   z-index: 10;
   pointer-events: none;
 }
 
 .bm-stage-title-overlay h1 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-family: var(--lab-font-sans);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
   text-wrap: balance;
@@ -600,6 +600,47 @@ body[data-app-mode="studio"] #showcase-app {
   margin: 0;
   color: var(--lab-muted);
   line-height: 1.45;
+}
+
+/* §9.5 Razor-Sharp DOM-Projected AIRFLOW Chimney Labels */
+.bm-airflow-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 13;
+}
+
+.bm-airflow-labels.hidden {
+  display: none;
+}
+
+.bm-airflow-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 8px 4px 10px;
+  background: rgba(10, 14, 12, 0.88);
+  border: 1px solid rgba(100, 240, 216, 0.78);
+  border-left: 3px solid #64F0D8;
+  font-family: var(--lab-font-mono);
+  line-height: 1.2;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.bm-airflow-tag strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #A8FFF0;
+}
+
+.bm-airflow-tag span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: #D8E5DF;
 }
 
 /* Render Profiler HUD (?debug=1) */
@@ -1413,6 +1454,18 @@ body[data-app-mode="studio"] #showcase-app {
 
   .bm-surface-callout {
     display: none;
+  }
+
+  /* Compact debug profiler at bottom-left on mobile so it never covers the hero specimen */
+  .bm-render-profiler {
+    top: auto;
+    bottom: 6px;
+    left: 8px;
+    padding: 4px 6px;
+    min-width: 148px;
+    font-size: 9px;
+    line-height: 1.25;
+    background: rgba(10, 12, 10, 0.84);
   }
 
   .bm-wizard-panel {
