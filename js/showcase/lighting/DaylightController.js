@@ -85,8 +85,8 @@ export class DaylightController {
     const isDusk = !isNight && h >= 17.0 && h < 20.0;
     const isDay = !isNight && !isDawn && !isDusk;
 
-    // Re-enable sun shadow for daylight/dawn/dusk/museum; strictly OFF at night (22:30 bug fix §9.3!)
-    sunLight.castShadow = !isNight;
+    // Re-enable sun shadow for daylight/dawn/dusk; strictly OFF at night AND museum (museum uses overhead spotlight!)
+    sunLight.castShadow = !isNight && !isMuseum;
 
     // 1. Physically traced diagonal sun position through left cross-mullion window (x=-2200, z∈[-1100,+300])
     // Casts unmistakable cross-mullion shadow across BOTH floor and back wall!
@@ -101,18 +101,19 @@ export class DaylightController {
     let shadowSoftness = 1.0;
 
     if (isMuseum) {
-      // Dark gallery spotlight mode: crisp overhead SpotLight onto specimen + reflective floor (roughness 0.25)
+      // §9.4 Dark Gallery Overhaul: ZERO window sun; deep dark gallery surround + dramatic overhead
+      // SpotLight makes Bio Mesh specimen unmistakably the brightest centerpiece!
       sunLight.position.set(-220, 2250, 260);
       sunLight.target.position.set(0, 0, 0);
-      sunColor.set('#F2F4F8');
-      sunIntensity = 1.15;
-      hemiIntensity = 0.28;
-      bounceIntensity = 0.14;
-      envIntensity = 0.62;
-      exposure = 1.14;
-      specimenSpotIntensity = 420;
-      nightInteriorIntensity = 3600;
-      shadowSoftness = 0.75;
+      sunColor.set('#EAEFF6');
+      sunIntensity = 0.0;
+      hemiIntensity = 0.04;
+      bounceIntensity = 0.02;
+      envIntensity = 0.14;
+      exposure = 1.06;
+      specimenSpotIntensity = 680;
+      nightInteriorIntensity = 15200;
+      shadowSoftness = 0.72;
     } else if (isDawn) {
       // 05:12 – 08:30 Dawn: low warm peach-amber beam stretching long shadows onto back wall
       const t = (h - 5.2) / 3.3;
@@ -249,16 +250,18 @@ export class DaylightController {
     if (interiorNightSpot) {
       interiorNightSpot.intensity = nightInteriorIntensity;
       if (isMuseum) {
-        interiorNightSpot.position.set(40, 1380, 140);
-        interiorNightSpot.target.position.set(0, 80, 0);
-        interiorNightSpot.angle = Math.PI * 0.25;
-        interiorNightSpot.penumbra = 0.58;
-        interiorNightSpot.color.set('#FFF5E8');
+        interiorNightSpot.position.set(25, 1440, 65);
+        interiorNightSpot.target.position.set(0, 95, 0);
+        interiorNightSpot.angle = Math.PI * 0.19;
+        interiorNightSpot.penumbra = 0.65;
+        interiorNightSpot.decay = 1.12;
+        interiorNightSpot.color.set('#FFF6E8');
       } else {
         interiorNightSpot.position.set(160, 1650, 360);
         interiorNightSpot.target.position.set(0, 40, 0);
         interiorNightSpot.angle = Math.PI * 0.28;
         interiorNightSpot.penumbra = 0.72;
+        interiorNightSpot.decay = 1.0;
         interiorNightSpot.color.set('#FFD4A0');
       }
       interiorNightSpot.target.updateMatrixWorld();
