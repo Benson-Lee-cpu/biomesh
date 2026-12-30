@@ -390,9 +390,9 @@ export class AtmosphereSystem {
   updateLighting({ hours = 13.0, sceneId = 'concrete', lightId = 'bright', sunLight = null, dpr = 1.0 }) {
     const h = ((Number(hours) % 24) + 24) % 24;
     const isMuseum = sceneId === 'museum';
-    const isNight = h >= 20.5 || h < 5.2;
+    const isNight = h >= 20.0 || h < 5.2;
     const isDawn = !isNight && h >= 5.2 && h < 8.5;
-    const isDusk = !isNight && h >= 17.0 && h < 20.5;
+    const isDusk = !isNight && h >= 17.0 && h < 20.0;
 
     // 1. Calibrate FogExp2 density & atmospheric air tint (back wall stays legible while gently receding)
     const pal = FOG_PALETTES[sceneId] || FOG_PALETTES.concrete;

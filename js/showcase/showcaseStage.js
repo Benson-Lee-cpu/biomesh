@@ -48,6 +48,7 @@ import { MaterialManager } from './materials/MaterialManager.js';
 import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
 import { RoomShell, SHELL_DIMS } from './environment/RoomShell.js';
 import { ScaleProps } from './environment/ScaleProps.js';
+import { FloorLamp } from './environment/FloorLamp.js';
 import { AtmosphereSystem } from './environment/AtmosphereSystem.js';
 
 const _plantGltfLoader = new GLTFLoader();
@@ -60,11 +61,11 @@ const PLANT_GLB_MAP = {
 };
 
 const CAMERA_PRESETS = {
-  // STEP 9.1 + 9.2: Hero default — specimen + plant fills ~56–59% of viewport height (FOV 40°),
-  // while revealing the desk's right edge dropping down to the floor for unmistakable desk/floor separation!
+  // STEP 9.1–9.3: Hero default — specimen + plant fills ~57% of viewport height (FOV 40°),
+  // framing the desk right edge dropping to the floor AND the right-back standing FloorLamp shade & stem!
   hero: {
-    pos: new THREE.Vector3(-115, 224, 616),
-    target: new THREE.Vector3(52, 106, -40),
+    pos: new THREE.Vector3(-135, 165, 622),
+    target: new THREE.Vector3(68, 134, -40),
   },
   // STEP 9.1: STEP 02 Surface macro push-in — fissures, tubercles & pores clearly legible
   surface: {
@@ -335,6 +336,14 @@ export class ShowcaseStage {
       maxAnisotropy: maxAniso,
     });
     this.envGroup.add(this.scaleProps.group);
+
+    // STEP 9.3: Realistic Standing Floor Lamp (H=152 cm, Ø28 cm metal base, Ø2 cm stem, linen shade + warm night light)
+    this.floorLamp = new FloorLamp({
+      isMobile: this.isMobile,
+      maxAnisotropy: maxAniso,
+    });
+    this.envGroup.add(this.floorLamp.group);
+
     this.roomShell.setPlinthVisible(false);
     this.scaleProps.applySceneMode(this.state.sceneId);
 
@@ -1121,6 +1130,7 @@ export class ShowcaseStage {
     });
 
     this.roomShell?.applyScenePalette(this.state.sceneId, h);
+    this.floorLamp?.updateTime(h, this.state.sceneId);
     this.atmosphere?.updateLighting({
       hours: h,
       sceneId: this.state.sceneId,
@@ -1639,6 +1649,7 @@ export class ShowcaseStage {
     this.daylightController?.dispose();
     this.envManager?.dispose();
     this.atmosphere?.dispose();
+    this.floorLamp?.dispose();
     this.scaleProps?.dispose();
     this.roomShell?.dispose();
     this.interiorEnhancer?.dispose();

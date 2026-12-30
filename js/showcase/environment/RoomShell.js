@@ -656,7 +656,7 @@ export class RoomShell {
       bindSet(this.plinthMat, sets.plinth, lms.desk, p.plinthNormal, p.plinthEnv);
     }
 
-    const isNight = hours >= 20.5 || hours <= 5.2 || id === 'museum';
+    const isNight = hours >= 20.0 || hours <= 5.2 || id === 'museum';
     const isDusk = !isNight && (hours >= 17.2 || hours <= 7.5);
 
     // §10 Time-modulated Indirect GI Lightmap Intensity (never glows falsely bright at 22:30 night!)
@@ -664,18 +664,19 @@ export class RoomShell {
       id === 'museum'
         ? 0.22
         : isNight
-          ? 0.05
+          ? 0.03
           : isDusk
-            ? 0.36
+            ? 0.34
             : 0.62;
     this.wallMat.lightMapIntensity = giScale;
     this.floorMat.lightMapIntensity = giScale * 0.92;
     this.plinthMat.lightMapIntensity = giScale * 0.78;
 
+    // §9.3 Fix: Exterior window sky must be genuinely dark night at 22:30 (never grey daytime sky!)
     if (!this._skyTexture) {
-      this.skyMat.color.set(isNight ? '#161D28' : isDusk ? '#F2C69C' : p.sky);
+      this.skyMat.color.set(isNight ? '#05070C' : isDusk ? '#F2C69C' : p.sky);
     } else {
-      this.skyMat.color.set(isNight ? '#607088' : '#FFFFFF');
+      this.skyMat.color.set(isNight ? '#080C14' : '#FFFFFF');
     }
     return p;
   }

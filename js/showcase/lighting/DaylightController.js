@@ -80,10 +80,13 @@ export class DaylightController {
     } = this.lights;
 
     const isMuseum = sceneId === 'museum';
-    const isNight = h >= 20.5 || h < 5.2;
+    const isNight = h >= 20.0 || h < 5.2;
     const isDawn = !isNight && h >= 5.2 && h < 8.5;
-    const isDusk = !isNight && h >= 17.0 && h < 20.5;
+    const isDusk = !isNight && h >= 17.0 && h < 20.0;
     const isDay = !isNight && !isDawn && !isDusk;
+
+    // Re-enable sun shadow for daylight/dawn/dusk/museum; strictly OFF at night (22:30 bug fix §9.3!)
+    sunLight.castShadow = !isNight;
 
     // 1. Physically traced diagonal sun position through left cross-mullion window (x=-2200, z∈[-1100,+300])
     // Casts unmistakable cross-mullion shadow across BOTH floor and back wall!
@@ -124,14 +127,19 @@ export class DaylightController {
       specimenSpotIntensity = 240;
       shadowSoftness = 1.1;
     } else if (isDay) {
-      // 08:30 – 17:00 Daylight (incl. 13:00 benchmark): high crisp warm-white window sun
+      // 08:30 – 17:00 Daylight (§9.3 fix: true high-elevation short shadows at 12:30/13:00 noon,
+      // longer angled shadows at 09:00 morning & 16:30 afternoon!)
       const t = (h - 8.5) / 8.5; // ~0.53 at 13:00
-      const arc = Math.sin(t * Math.PI); // peaks at ~12:45
-      sunLight.position.set(-3800, 1620 + arc * 530, 800 + t * 240);
-      sunLight.target.position.set(200, -280, -950);
-      // Warm #FFE3C0 base transitioning cleanly toward crisp warm-white #FFECD6 at 13:00
-      // Deep shadow contrast (Afterlight style) so volumetric sunbeam & window shadows read cleanly
-      sunColor.lerpColors(new THREE.Color('#FFE3C0'), new THREE.Color('#FFF0DC'), arc);
+      const arc = Math.sin(t * Math.PI); // peaks sharply around 12:45 noon
+      const highArc = Math.pow(arc, 1.35);
+      sunLight.position.set(
+        -3800 + highArc * 1150,    // steeper x at noon (-2650) vs low slant (-3800) morning/afternoon
+        1680 + highArc * 2650,     // high noon elevation ~58° (y = 4330) -> crisp SHORT noon shadows!
+        760 - highArc * 360 + t * 220
+      );
+      sunLight.target.position.set(-180 - highArc * 140, -340, -680 + highArc * 180);
+      // Warm #FFE3C0 base transitioning cleanly toward crisp warm-white #FFF2E0 at 13:00
+      sunColor.lerpColors(new THREE.Color('#FFE3C0'), new THREE.Color('#FFF2E0'), arc);
       sunIntensity = 3.1 + arc * 0.45;
       hemiIntensity = 0.20 + arc * 0.05;
       bounceIntensity = 0.12 + arc * 0.04;
@@ -140,31 +148,32 @@ export class DaylightController {
       specimenSpotIntensity = 340;
       shadowSoftness = 1.0;
     } else if (isDusk) {
-      // 17:00 – 20:30 Golden Hour / 19:00 Dusk: low warm orange slant + interior light warming up
-      const t = (h - 17.0) / 3.5; // ~0.57 at 19:00
-      sunLight.position.set(-3800, 1520 - t * 440, 1050 + t * 260);
-      sunLight.target.position.set(200, -140, -950);
+      // 17:00 – 20:00 Golden Hour / 19:00 Dusk: low warm orange slant fading out as FloorLamp turns on
+      const t = (h - 17.0) / 3.0; // ~0.67 at 19:00
+      sunLight.position.set(-3850, 1480 - t * 520, 1020 + t * 240);
+      sunLight.target.position.set(220, -140, -960);
       sunColor.lerpColors(new THREE.Color('#FFD2A2'), new THREE.Color('#FF8C46'), Math.min(1, t * 1.15));
-      sunIntensity = Math.max(0.55, 2.75 * (1 - t * 0.72));
-      hemiIntensity = 0.24 - t * 0.08;
-      bounceIntensity = 0.10;
-      envIntensity = 0.32 - t * 0.12;
+      sunIntensity = Math.max(0.0, 2.75 * (1 - t * 0.96));
+      hemiIntensity = 0.22 - t * 0.12;
+      bounceIntensity = 0.10 * (1 - t * 0.6);
+      envIntensity = 0.30 - t * 0.19;
       exposure = 1.08;
-      specimenSpotIntensity = 240 + t * 45;
-      nightInteriorIntensity = Math.max(0, (t - 0.35) * 900);
+      specimenSpotIntensity = 210 - t * 50;
+      nightInteriorIntensity = 0; // Physical standing FloorLamp supplies evening/night warmth!
       shadowSoftness = 1.15;
     } else {
-      // 20:30 – 05:12 Night: dim exterior moonlight + warm interior gallery lamp as main source
+      // 20:00 – 05:12 Night (§9.3 fix: exterior window dark, ZERO window shadows;
+      // indoor illumination comes authentically from the physical standing FloorLamp + gentle fill!)
       sunLight.position.set(-3600, 1350, 900);
       sunLight.target.position.set(200, -180, -950);
-      sunColor.set('#7A9AC8');
-      sunIntensity = 0.32;
-      hemiIntensity = 0.25;
-      bounceIntensity = 0.10;
-      envIntensity = 0.30;
-      exposure = 1.14;
-      specimenSpotIntensity = 245;
-      nightInteriorIntensity = 880;
+      sunColor.set('#223048');
+      sunIntensity = 0.0;
+      hemiIntensity = 0.09;
+      bounceIntensity = 0.04;
+      envIntensity = 0.09;
+      exposure = 1.06;
+      specimenSpotIntensity = 205;
+      nightInteriorIntensity = 0; // Driven by FloorLamp (not a phantom ceiling spotlight!)
       shadowSoftness = 1.25;
     }
 
@@ -186,8 +195,8 @@ export class DaylightController {
     if (lightId === 'bright') {
       sunIntensity *= 1.08;
       if (rimLight) {
-        rimLight.color.set('#CFE2F2');
-        rimLight.intensity = 0.28;
+        rimLight.color.set(isNight ? '#FFE0B4' : '#CFE2F2');
+        rimLight.intensity = isNight ? 0.12 : 0.28;
       }
     } else if (lightId === 'ambient') {
       sunIntensity *= 0.56;
@@ -196,8 +205,8 @@ export class DaylightController {
       envIntensity *= 1.08;
       shadowSoftness *= 1.35;
       if (rimLight) {
-        rimLight.color.set('#C8D0D6');
-        rimLight.intensity = 0.22;
+        rimLight.color.set(isNight ? '#FFD8A4' : '#C8D0D6');
+        rimLight.intensity = isNight ? 0.10 : 0.22;
       }
     } else if (lightId === 'growlight') {
       sunIntensity *= 0.58;
