@@ -530,16 +530,42 @@ export class ScaleProps {
     const W = 1200; // 120 cm
     const D = 600;  // 60 cm
     const T = 30;   // 3 cm slab thickness
-    const cx = -40;
+    // Shift desk slightly left (x ∈ [-810, +390]) so the right desk edge & floor are immediately
+    // visible beside the 56–60% hero Bio Mesh column, clearly demonstrating desk/floor separation (§9.2)
+    // and leaving natural room on the right-back floor for the STEP 9.3 floor lamp!
+    const cx = -210;
     const cz = -30;
     const floorY = SHELL_DIMS.FLOOR_Y; // -720 mm
     const legH = Math.abs(floorY) - T; // 690 mm under 30 mm slab -> total height 720 mm (72 cm)
 
-    // Tabletop shares RoomShell's calibrated scene plinth PBR material (concrete / oak / walnut)
+    // Tabletop uses dedicated desk PBR (wood planks w/ knots OR cast concrete w/ tie holes & bugholes)
+    // mapped 1:1 across the 120×60 cm slab + normalized uv1 for §10 indirect GI lightmap
     const slabGeo = this._trackGeo(new THREE.BoxGeometry(W, T, D));
-    if (this.roomShell?._applyWorldScaleBoxUVs) {
-      this.roomShell._applyWorldScaleBoxUVs(slabGeo, cx, -T * 0.5, cz, 1200);
+    const sPos = slabGeo.attributes.position;
+    const sNorm = slabGeo.attributes.normal;
+    const sUv = slabGeo.attributes.uv;
+    const sUv1 = new Float32Array(sPos.count * 2);
+    for (let i = 0; i < sPos.count; i++) {
+      const lx = sPos.getX(i); // [-600, +600]
+      const ly = sPos.getY(i); // [-15, +15]
+      const lz = sPos.getZ(i); // [-300, +300]
+      const ny = Math.abs(sNorm.getY(i));
+      const nx = Math.abs(sNorm.getX(i));
+      const uNorm = (lx + W * 0.5) / W;
+      const vNorm = (lz + D * 0.5) / D;
+      if (ny > 0.5) {
+        sUv.setXY(i, uNorm, vNorm);
+      } else if (nx > 0.5) {
+        sUv.setXY(i, vNorm, (ly + T * 0.5) / W);
+      } else {
+        sUv.setXY(i, uNorm, (ly + T * 0.5) / D);
+      }
+      sUv1[i * 2] = Math.max(0, Math.min(1, uNorm));
+      sUv1[i * 2 + 1] = Math.max(0, Math.min(1, vNorm));
     }
+    sUv.needsUpdate = true;
+    slabGeo.setAttribute('uv1', new THREE.BufferAttribute(sUv1, 2));
+
     const slab = new THREE.Mesh(slabGeo, this.roomShell.plinthMat);
     slab.name = 'Desk_Tabletop_120x60x3cm';
     slab.position.set(cx, -T * 0.5, cz);

@@ -60,10 +60,11 @@ const PLANT_GLB_MAP = {
 };
 
 const CAMERA_PRESETS = {
-  // STEP 9.1: Hero default — specimen + plant fills ~57–60% of viewport height (FOV 40°)
+  // STEP 9.1 + 9.2: Hero default — specimen + plant fills ~56–59% of viewport height (FOV 40°),
+  // while revealing the desk's right edge dropping down to the floor for unmistakable desk/floor separation!
   hero: {
-    pos: new THREE.Vector3(48, 196, 618),
-    target: new THREE.Vector3(36, 118, -30),
+    pos: new THREE.Vector3(-115, 224, 616),
+    target: new THREE.Vector3(52, 106, -40),
   },
   // STEP 9.1: STEP 02 Surface macro push-in — fissures, tubercles & pores clearly legible
   surface: {
@@ -323,6 +324,7 @@ export class ShowcaseStage {
       skyTexture: this._skyCanvas.texture,
       isMobile: this.isMobile,
       maxAnisotropy: maxAniso,
+      initialSceneId: this.state.sceneId,
     });
     this.envGroup.add(this.roomShell.group);
 

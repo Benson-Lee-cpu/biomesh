@@ -79,7 +79,7 @@ const SHELL_SCENE_PALETTES = {
 };
 
 export class RoomShell {
-  constructor({ skyTexture = null, isMobile = false, maxAnisotropy = 4 } = {}) {
+  constructor({ skyTexture = null, isMobile = false, maxAnisotropy = 4, initialSceneId = 'concrete' } = {}) {
     this.group = new THREE.Group();
     this.group.name = 'ArchitecturalRoomShell';
     this._geometries = [];
@@ -94,7 +94,7 @@ export class RoomShell {
     this._buildMaterials();
     this._buildGeometry();
     this._buildContactAO();
-    this.applyScenePalette('concrete', 13.0);
+    this.applyScenePalette(initialSceneId, 13.0);
   }
 
   _trackTex(t) {
@@ -187,6 +187,7 @@ export class RoomShell {
     const pos = geo.attributes.position;
     const norm = geo.attributes.normal;
     const uv = geo.attributes.uv;
+    const uv1Arr = new Float32Array(pos.count * 2);
     const inv = 1 / tileSizeMm;
     const D = SHELL_DIMS;
 
@@ -199,22 +200,33 @@ export class RoomShell {
 
       let u;
       let v;
+      let lu;
+      let lv;
       if (ny > 0.5) {
         // Horizontal surfaces (floor, sill, plinth top): U along room X long axis
         u = (wx - D.LEFT_WALL_X) * inv;
         v = (wz - D.BACK_WALL_Z) * inv;
+        lu = Math.max(0, Math.min(1, (wx - D.LEFT_WALL_X) / D.BACK_WALL_W));
+        lv = Math.max(0, Math.min(1, (wz - D.BACK_WALL_Z) / D.LEFT_WALL_D));
       } else if (nx > 0.5) {
         // Left/right facing walls & jambs: U along room Z, V vertical from floor
         u = (wz - D.BACK_WALL_Z) * inv;
         v = (wy - D.FLOOR_Y) * inv;
+        lu = Math.max(0, Math.min(1, (wz - D.BACK_WALL_Z) / D.LEFT_WALL_D));
+        lv = Math.max(0, Math.min(1, (wy - D.FLOOR_Y) / D.WALL_H));
       } else {
         // Front/back facing walls: U along room X from left corner, V vertical from floor
         u = (wx - D.LEFT_WALL_X) * inv;
         v = (wy - D.FLOOR_Y) * inv;
+        lu = Math.max(0, Math.min(1, (wx - D.LEFT_WALL_X) / D.BACK_WALL_W));
+        lv = Math.max(0, Math.min(1, (wy - D.FLOOR_Y) / D.WALL_H));
       }
       uv.setXY(i, u, v);
+      uv1Arr[i * 2] = lu;
+      uv1Arr[i * 2 + 1] = lv;
     }
     uv.needsUpdate = true;
+    geo.setAttribute('uv1', new THREE.BufferAttribute(uv1Arr, 2));
   }
 
   _addBox(name, w, h, d, x, y, z, mat, { castShadow = false, receiveShadow = true, tileSizeMm = 1800 } = {}) {
@@ -625,25 +637,41 @@ export class RoomShell {
     if (this._activeSceneId !== id) {
       this._activeSceneId = id;
       const sets = this._pbrCache.getSceneSets(id);
+      const lms = this._pbrCache.getSceneLightmaps(id);
 
-      const bindSet = (mat, set, normScale, envInt) => {
+      const bindSet = (mat, set, lmTex, normScale, envInt) => {
         mat.color.set('#FFFFFF');
         mat.map = set.map;
         mat.roughnessMap = set.roughnessMap;
         mat.normalMap = set.normalMap;
         mat.normalScale.set(normScale, normScale);
+        mat.lightMap = lmTex;
         mat.roughness = 1.0;
         mat.envMapIntensity = envInt;
         mat.needsUpdate = true;
       };
 
-      bindSet(this.wallMat, sets.wall, p.wallNormal, p.wallEnv);
-      bindSet(this.floorMat, sets.floor, p.floorNormal, p.floorEnv);
-      bindSet(this.plinthMat, sets.plinth, p.plinthNormal, p.plinthEnv);
+      bindSet(this.wallMat, sets.wall, lms.wall, p.wallNormal, p.wallEnv);
+      bindSet(this.floorMat, sets.floor, lms.floor, p.floorNormal, p.floorEnv);
+      bindSet(this.plinthMat, sets.plinth, lms.desk, p.plinthNormal, p.plinthEnv);
     }
 
     const isNight = hours >= 20.5 || hours <= 5.2 || id === 'museum';
     const isDusk = !isNight && (hours >= 17.2 || hours <= 7.5);
+
+    // §10 Time-modulated Indirect GI Lightmap Intensity (never glows falsely bright at 22:30 night!)
+    const giScale =
+      id === 'museum'
+        ? 0.22
+        : isNight
+          ? 0.05
+          : isDusk
+            ? 0.36
+            : 0.62;
+    this.wallMat.lightMapIntensity = giScale;
+    this.floorMat.lightMapIntensity = giScale * 0.92;
+    this.plinthMat.lightMapIntensity = giScale * 0.78;
+
     if (!this._skyTexture) {
       this.skyMat.color.set(isNight ? '#161D28' : isDusk ? '#F2C69C' : p.sky);
     } else {
