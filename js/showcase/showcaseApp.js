@@ -191,10 +191,13 @@ export function initShowcaseApp(studioBridge) {
     return Object.keys(out).length ? out : null;
   };
 
+  const parsedStep = Number(params.get('step'));
+  const initialStep = Number.isInteger(parsedStep) && parsedStep >= 1 && parsedStep <= 4 ? parsedStep : 1;
+
   // Single-material column (`mono-ed`) is the default product unless URL explicitly overrides `model`
   const appState = {
     mode: initialMode,
-    step: 1, // 1=PLANT, 2=SURFACE, 3=SCENE, 4=RECIPE
+    step: initialStep, // 1=PLANT, 2=SURFACE, 3=SCENE, 4=RECIPE
     plantId: params.get('plant') || 'platycerium',
     lightId: params.get('light') || 'bright',
     waterId: params.get('water') || 'weekly',
@@ -304,6 +307,7 @@ export function initShowcaseApp(studioBridge) {
     debugProfiler: appState.debugProfiler,
     atmosphereEnabled: appState.atmosphereEnabled,
     postFx: appState.postFx,
+    cameraMode: appState.step === 2 ? 'surface' : 'hero',
     timeHours: appState.timeHours,
   });
 
@@ -608,6 +612,7 @@ export function initShowcaseApp(studioBridge) {
 
     syncSurfaceCallout();
     syncUrlSilently();
+    stage.setCameraFocusMode(appState.step === 2 ? 'surface' : 'hero');
   }
 
   // ── Below-the-Fold Research Ledger (Monospace + 1px Hairline Tables) ─────
@@ -1029,8 +1034,8 @@ export function initShowcaseApp(studioBridge) {
       const sceneBtn = e.target.closest('[data-scene-id]');
       if (sceneBtn) {
         appState.sceneId = sceneBtn.dataset.sceneId;
-        stage.setSceneEnvironment(appState.sceneId, true);
-        appState.timeHours = stage.state.timeHours;
+        // STEP 9.3 bug fix: never overwrite user's chosen timeHours when switching scenes!
+        stage.setSceneEnvironment(appState.sceneId, false);
         renderWizardStep();
         return;
       }

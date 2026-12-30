@@ -247,7 +247,7 @@ body[data-app-mode="studio"] #showcase-app {
   z-index: 6;
 }
 
-/* Top-Left Corner HUD Readouts */
+/* Top-Left Corner HUD Readouts (crisp dark backing so text never gets lost over bright window/wall) */
 .bm-hud-top-left {
   position: absolute;
   top: 16px;
@@ -255,7 +255,10 @@ body[data-app-mode="studio"] #showcase-app {
   z-index: 12;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  padding: 6px 12px;
+  background: rgba(10, 12, 10, 0.78);
+  border: 1px solid var(--lab-border);
   pointer-events: none;
 }
 
@@ -483,20 +486,23 @@ body[data-app-mode="studio"] #showcase-app {
   white-space: nowrap;
 }
 
-/* Bottom-Left Editorial Title */
+/* Bottom-Left Editorial Title (compact corner placement so it never collides with hero column) */
 .bm-stage-title-overlay {
   position: absolute;
   left: 24px;
-  bottom: 24px;
-  max-width: 460px;
+  bottom: 20px;
+  max-width: 340px;
+  padding: 10px 14px;
+  background: rgba(10, 12, 10, 0.74);
+  border: 1px solid var(--lab-border);
   z-index: 10;
   pointer-events: none;
 }
 
 .bm-stage-title-overlay h1 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-family: var(--lab-font-sans);
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.25;
   text-wrap: balance;
@@ -1384,9 +1390,7 @@ body[data-app-mode="studio"] #showcase-app {
   }
 
   .bm-hud-top-left {
-    top: 8px;
-    left: 12px;
-    gap: 8px;
+    display: none;
   }
 
   .bm-gesture-hint,

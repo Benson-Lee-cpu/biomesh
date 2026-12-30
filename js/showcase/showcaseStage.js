@@ -59,6 +59,19 @@ const PLANT_GLB_MAP = {
   moss: 'models/plants/moss_turtles.glb',
 };
 
+const CAMERA_PRESETS = {
+  // STEP 9.1: Hero default — specimen + plant fills ~57–60% of viewport height (FOV 40°)
+  hero: {
+    pos: new THREE.Vector3(48, 196, 618),
+    target: new THREE.Vector3(36, 118, -30),
+  },
+  // STEP 9.1: STEP 02 Surface macro push-in — fissures, tubercles & pores clearly legible
+  surface: {
+    pos: new THREE.Vector3(118, 134, 278),
+    target: new THREE.Vector3(6, 128, 12),
+  },
+};
+
 export class ShowcaseStage {
   constructor(canvas, callbacks = {}, initialState = {}) {
     this.canvas = canvas;
@@ -95,7 +108,18 @@ export class ShowcaseStage {
       preserve3mfColors: true,
       attractEnabled: true,
       attractActive: false,
+      cameraMode: initialState.cameraMode || 'hero',
+      breathingEnabled: true,
     };
+
+    // Smooth camera focus transition state (STEP 9.1 hero <-> STEP 02 surface close-up)
+    this._camTweenActive = false;
+    this._camTweenGoalPos = CAMERA_PRESETS.hero.pos.clone();
+    this._camTweenGoalTarget = CAMERA_PRESETS.hero.target.clone();
+    this._breathPrevAz = 0;
+    this._breathPrevEl = 0;
+    this._yAxis = new THREE.Vector3(0, 1, 0);
+    this._tmpCamOff = new THREE.Vector3();
 
     // Dynamic simulation variables
     this._wetness = 0;
@@ -188,21 +212,22 @@ export class ShowcaseStage {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#232522');
 
-    // STEP 1 Spec Camera: FOV 40°, ~260cm from column, height 150cm above floor (FLOOR_Y=-720 -> y=+780), pitch -5°
+    // STEP 9.1 Spec Camera: FOV 40°, specimen + plant fills 55–65% of viewport height
     this.camera = new THREE.PerspectiveCamera(40, 16 / 10, 10, 14000);
-    this.camera.position.set(1150, 780, 2320);
+    const startPreset = CAMERA_PRESETS[this.state.cameraMode] || CAMERA_PRESETS.hero;
+    this.camera.position.copy(startPreset.pos);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
-    this.controls.target.set(-220, 520, -180);
-    this.controls.minDistance = 700;
-    this.controls.maxDistance = 3200;
-    // Constrained orbit (§8): horizontal ±60° around front-right, vertical ±20° so camera never leaves shell
-    this.controls.minPolarAngle = 1.25;
-    this.controls.maxPolarAngle = 1.90;
-    this.controls.minAzimuthAngle = -0.52;
-    this.controls.maxAzimuthAngle = 1.48;
+    this.controls.target.copy(startPreset.target);
+    this.controls.minDistance = 220;
+    this.controls.maxDistance = 2600;
+    // Constrained orbit (§8): horizontal ±60°, vertical ±20° so camera never leaves shell
+    this.controls.minPolarAngle = 1.15;
+    this.controls.maxPolarAngle = 1.85;
+    this.controls.minAzimuthAngle = -1.05;
+    this.controls.maxAzimuthAngle = 1.05;
 
     // Any user camera control immediately exits Attract Mode
     this.controls.addEventListener('start', () => this.noteUserInteraction());
@@ -449,10 +474,10 @@ export class ShowcaseStage {
     this.bounceLight.castShadow = false;
     this.scene.add(this.bounceLight);
 
-    // 3. STEP 2 Front Specimen Fill SpotLight (weak front fill so plant never becomes a black silhouette)
-    this.specimenSpotLight = new THREE.SpotLight(0xf8fbf6, 175, 2400, Math.PI * 0.24, 0.85, 1);
-    this.specimenSpotLight.position.set(480, 520, 860);
-    this.specimenSpotLight.target.position.set(0, 120, 0);
+    // 3. STEP 2 & 9.1 Front Specimen Fill SpotLight (illuminates front plant foliage cleanly in all scenes/hours)
+    this.specimenSpotLight = new THREE.SpotLight(0xf8fbf6, 260, 2400, Math.PI * 0.28, 0.82, 1);
+    this.specimenSpotLight.position.set(240, 420, 680);
+    this.specimenSpotLight.target.position.set(0, 135, 22);
     this.specimenSpotLight.castShadow = false;
     this.scene.add(this.specimenSpotLight);
     this.scene.add(this.specimenSpotLight.target);
@@ -642,10 +667,37 @@ export class ShowcaseStage {
 
   noteUserInteraction() {
     this._lastInteractionTime = performance.now();
+    this._camTweenActive = false;
+    this._breathPrevAz = 0;
+    this._breathPrevEl = 0;
     if (this.state.attractActive) {
       this.state.attractActive = false;
       this.cb.onAttractChange?.(false);
     }
+  }
+
+  /**
+   * STEP 9.1 — Switch between hero 58% framing (`hero`) and STEP 02 macro texture close-up (`surface`).
+   */
+  setCameraFocusMode(mode = 'hero', instant = false) {
+    const key = CAMERA_PRESETS[mode] ? mode : 'hero';
+    this.state.cameraMode = key;
+    const preset = CAMERA_PRESETS[key];
+    this._camTweenGoalPos.copy(preset.pos);
+    this._camTweenGoalTarget.copy(preset.target);
+
+    if (instant || this.prefersReducedMotion || !this.camera || !this.controls) {
+      this._camTweenActive = false;
+      this.camera?.position.copy(preset.pos);
+      this.controls?.target.copy(preset.target);
+      this.controls?.update();
+      return;
+    }
+    this._camTweenActive = true;
+  }
+
+  setBreathingEnabled(enabled) {
+    this.state.breathingEnabled = !!enabled;
   }
 
   resize() {
@@ -872,18 +924,39 @@ export class ShowcaseStage {
       if (child.geometry && !child.geometry.attributes.uv1 && child.geometry.attributes.uv) {
         child.geometry.setAttribute('uv1', child.geometry.attributes.uv);
       }
+      // Upgrade StandardMaterial -> MeshPhysicalMaterial once so column surface supports §10 subtle clearcoat sheen
+      if (child.material.isMeshStandardMaterial && !child.material.isMeshPhysicalMaterial) {
+        const oldMat = child.material;
+        const phys = new THREE.MeshPhysicalMaterial({
+          color: oldMat.color.clone(),
+          vertexColors: oldMat.vertexColors,
+          metalness: oldMat.metalness ?? 0.0,
+          roughness: 1.0,
+          clearcoat: 0.14,
+          clearcoatRoughness: 0.44,
+          clippingPlanes: oldMat.clippingPlanes,
+          side: oldMat.side,
+        });
+        phys.userData = { ...oldMat.userData };
+        if (oldMat.map && !oldMat.map.userData?.sharedCached) {
+          phys.map = oldMat.map;
+          phys.userData.hasOwnAlbedoMap = true;
+        }
+        oldMat.dispose();
+        child.material = phys;
+      }
       if (child.material.userData.hasOwnAlbedoMap === undefined) {
         child.material.userData.hasOwnAlbedoMap = !!(child.material.map && !child.material.map.userData?.sharedCached);
       }
       child.material.normalMap = texSet.normalMap;
-      child.material.normalScale = new THREE.Vector2(0.95, 0.95);
+      child.material.normalScale = new THREE.Vector2(1.25, 1.25);
       child.material.bumpMap = texSet.bumpMap;
-      child.material.bumpScale = 1.25;
-      // STEP 4: Roughness variation (recessed bark/pores rougher 0.90–0.98, ridges 0.56–0.70) + crevice darkening
+      child.material.bumpScale = 1.65;
+      // STEP 4 + 9.1: Roughness variation (recessed bark/pores rougher 0.90–0.98, ridges 0.56–0.70) + crevice darkening
       child.material.roughnessMap = texSet.roughnessMap;
       child.material.roughness = 1.0;
       child.material.aoMap = texSet.creviceMap;
-      child.material.aoMapIntensity = 0.72;
+      child.material.aoMapIntensity = 0.78;
       if (!child.material.userData.hasOwnAlbedoMap) {
         child.material.map = texSet.creviceMap;
       }
@@ -1301,7 +1374,34 @@ export class ShowcaseStage {
       const dt = Math.min(0.05, this._clock.getDelta());
       const elapsed = this._clock.elapsedTime;
 
-      // 1. 45s Idle Attract Mode check (front-arc pendulum sweep — never clips into walls!)
+      // 1a. Smooth STEP 01 <-> STEP 02 camera focus transition (cancelled immediately by user drag)
+      if (this._camTweenActive) {
+        const k = Math.min(1, dt * 5.8);
+        this.camera.position.lerp(this._camTweenGoalPos, k);
+        this.controls.target.lerp(this._camTweenGoalTarget, k);
+        if (
+          this.camera.position.distanceTo(this._camTweenGoalPos) < 1.2 &&
+          this.controls.target.distanceTo(this._camTweenGoalTarget) < 1.2
+        ) {
+          this.camera.position.copy(this._camTweenGoalPos);
+          this.controls.target.copy(this._camTweenGoalTarget);
+          this._camTweenActive = false;
+        }
+      } else if (this.state.breathingEnabled && !this.prefersReducedMotion && !this.state.attractActive) {
+        // §10 Subtle camera breathing micro-motion (±0.3° = ±0.0052 rad, zero motion sickness)
+        const targetAz = Math.sin(elapsed * 0.42) * 0.0052;
+        const targetEl = Math.cos(elapsed * 0.29) * 0.0032;
+        const dAz = targetAz - this._breathPrevAz;
+        const dEl = targetEl - this._breathPrevEl;
+        this._breathPrevAz = targetAz;
+        this._breathPrevEl = targetEl;
+        this._tmpCamOff.copy(this.camera.position).sub(this.controls.target);
+        this._tmpCamOff.applyAxisAngle(this._yAxis, dAz);
+        this._tmpCamOff.y += dEl * this._tmpCamOff.length();
+        this.camera.position.copy(this.controls.target).add(this._tmpCamOff);
+      }
+
+      // 1b. 45s Idle Attract Mode check (front-arc pendulum sweep — never clips into walls!)
       const idleSec = (performance.now() - this._lastInteractionTime) / 1000;
       if (this.state.attractEnabled && !this.prefersReducedMotion && idleSec > 45) {
         if (!this.state.attractActive) {

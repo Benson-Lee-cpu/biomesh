@@ -650,8 +650,8 @@ export class ScaleProps {
 
     const stackGroup = new THREE.Group();
     stackGroup.name = 'Prop_BookStack';
-    const baseX = -425;
-    const baseZ = -105;
+    const baseX = -265;
+    const baseZ = -112;
     stackGroup.position.set(baseX, 0, baseZ);
 
     let cursorY = 0;
@@ -743,8 +743,8 @@ export class ScaleProps {
 
     const mugGroup = new THREE.Group();
     mugGroup.name = 'Prop_CeramicMug_H9_D8';
-    const mx = -245;
-    const mz = 128;
+    const mx = -158;
+    const mz = 54;
     mugGroup.position.set(mx, 0, mz);
     mugGroup.rotation.y = 0.72;
 
@@ -814,8 +814,8 @@ export class ScaleProps {
     const D = 26;  // 2.6 cm frame depth
     const rail = 16;
 
-    const fx = 280;
-    const fy = 780; // ~150 cm gallery eye-level above floor (-720)
+    const fx = 420;
+    const fy = 280; // Positioned cleanly on back wall right, below top-right HUD buttons (§9.5)
     const fz = SHELL_DIMS.BACK_WALL_Z + D * 0.5;
 
     const frameGroup = new THREE.Group();
@@ -1105,8 +1105,8 @@ export class ScaleProps {
     // Contact AO attached beneath the watering can so it relocates automatically between desk & museum
     this._addContactDisc(this._wateringCanGroup, 'ContactAO_WateringCan', 0, 0, 76, 0.50, 0.55);
 
-    this._wateringCanGroup.position.set(390, 0, 175);
-    this._wateringCanGroup.rotation.y = -2.32;
+    this._wateringCanGroup.position.set(228, 0, -82);
+    this._wateringCanGroup.rotation.y = -2.28;
     this.group.add(this._wateringCanGroup);
   }
 
@@ -1120,9 +1120,9 @@ export class ScaleProps {
       this._wateringCanGroup.position.set(340, SHELL_DIMS.FLOOR_Y, -240);
       this._wateringCanGroup.rotation.y = -2.25;
     } else {
-      // Desk scenes: watering can sits on right-front corner of 120×60 cm tabletop (cleanly below 01 callout)
-      this._wateringCanGroup.position.set(390, 0, 175);
-      this._wateringCanGroup.rotation.y = -2.32;
+      // Desk scenes: watering can frames right-rear of hero column cleanly inside 58% hero view
+      this._wateringCanGroup.position.set(228, 0, -82);
+      this._wateringCanGroup.rotation.y = -2.28;
     }
   }
 
