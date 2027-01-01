@@ -43,6 +43,14 @@
   --lab-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+html[data-lang="ja"] {
+  --lab-font-sans: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+}
+
+html[data-lang="ko"] {
+  --lab-font-sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
 /* ── Dual-Mode Isolation (Studio `style.css` untouched) ─────────────────── */
 html:has(body[data-app-mode="showcase"]),
 body[data-app-mode="showcase"] {
@@ -230,19 +238,68 @@ body[data-app-mode="studio"] #showcase-app {
   box-shadow: var(--lab-highlight);
 }
 
+.bm-lang-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bm-lang-trigger {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 9px;
+  border: 1px solid var(--lab-border-strong);
+  border-radius: 2px;
+  background: var(--lab-bg);
+  color: var(--lab-text);
+  font-family: var(--lab-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms var(--lab-ease), border-color 150ms var(--lab-ease);
+}
+
+.bm-lang-trigger:hover,
+.bm-lang-switcher.open .bm-lang-trigger {
+  background: var(--lab-raised);
+  border-color: var(--lab-accent);
+}
+
+.bm-lang-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--lab-accent);
+  flex-shrink: 0;
+}
+
+.bm-lang-caret {
+  font-size: 9px;
+  color: var(--lab-muted);
+}
+
 .bm-lang-pills button {
-  min-width: 38px;
+  min-width: 36px;
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 9px;
   border: 1px solid transparent;
   border-radius: 1px;
   background: transparent;
   color: var(--lab-muted);
-  font-family: var(--lab-font-mono);
+  font-family: var(--lab-font-sans);
   font-size: 11px;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 160ms var(--lab-ease), color 160ms var(--lab-ease), border-color 160ms var(--lab-ease);
+}
+
+.bm-lang-full {
+  display: none;
 }
 
 .bm-lang-pills button:hover {
@@ -1649,9 +1706,9 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   }
 
   .bm-lang-pills button {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 0 8px;
+    min-width: 34px;
+    min-height: 36px;
+    padding: 0 7px;
     font-size: 10.5px;
   }
 
@@ -1842,7 +1899,66 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   }
 }
 
-/* Narrow phone navbar tightening (<= 480px, verified at 375px) so EN never clips */
+/* Mobile & narrow viewports (< 700px): collapse 4-language switcher into crisp vector dropdown */
+@media (max-width: 699px) {
+  .bm-lang-trigger {
+    display: inline-flex;
+  }
+
+  .bm-lang-pills {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 148px;
+    padding: 4px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    background-color: rgba(24, 22, 20, 0.97);
+    background-image: var(--lab-vec-tl), var(--lab-vec-tr), var(--lab-vec-bl), var(--lab-vec-br);
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+    border: 1px solid var(--lab-border-strong);
+    box-shadow: var(--lab-shadow-float);
+    z-index: 1400;
+  }
+
+  .bm-lang-switcher.open .bm-lang-pills {
+    display: flex;
+  }
+
+  .bm-lang-pills button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bm-lang-pills button.active::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--lab-accent);
+    flex-shrink: 0;
+  }
+
+  .bm-lang-short {
+    display: none;
+  }
+
+  .bm-lang-full {
+    display: inline;
+  }
+}
+
+/* Narrow phone navbar tightening (<= 480px, verified at 375px) */
 @media (max-width: 480px) {
   #bm-global-nav {
     padding: 0 8px;
@@ -1875,27 +1991,24 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   }
 
   .bm-nav-right {
-    gap: 4px;
+    gap: 5px;
   }
 
-  .bm-mode-switch,
-  .bm-lang-pills {
+  .bm-mode-switch {
     padding: 2px;
   }
 
   .bm-mode-btn {
     min-height: 36px;
-    padding: 0 7px;
+    padding: 0 8px;
     font-size: 9.5px;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
   }
 
-  .bm-lang-pills button {
-    min-width: 28px;
-    min-height: 36px;
-    padding: 0 5px;
-    font-size: 9.5px;
-    letter-spacing: 0.02em;
+  .bm-lang-trigger {
+    min-height: 38px;
+    padding: 0 7px;
+    font-size: 10px;
   }
 }
 

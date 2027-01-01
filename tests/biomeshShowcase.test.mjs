@@ -10,7 +10,10 @@ import {
   MODELS_MANIFEST,
   BIOMIMETIC_TEXTURES,
   PLANTS_MANIFEST,
+  LIGHT_OPTIONS,
+  WATER_HABIT_OPTIONS,
   SCENES_MANIFEST,
+  IDEATION_SLOTS,
   computeEcologicalRecommendation,
 } from '../js/data/assetsManifest.js';
 import { IMAGE_PRESETS } from '../js/presetTextures.js';
@@ -21,6 +24,8 @@ import {
 } from '../js/showcase/showcaseModelLoader.js';
 import enStrings from '../js/i18n/en.js';
 import zhTwStrings from '../js/i18n/zh-TW.js';
+import jaStrings from '../js/i18n/ja.js';
+import koStrings from '../js/i18n/ko.js';
 
 test('assetsManifest presets link to real BumpMesh Studio textures and mark estimates honestly', () => {
   const studioNames = new Set(IMAGE_PRESETS.map((p) => p.name));
@@ -94,7 +99,37 @@ test('normalizeAndGroundModelGroup converts Z-up and meter anomalies to grounded
   assert.equal(stlFile.size, 84 + 24 * 50);
 });
 
-test('Traditional Chinese (zh-TW) i18n bundle covers every English Studio key', () => {
-  const missing = Object.keys(enStrings).filter((k) => !(k in zhTwStrings));
-  assert.deepEqual(missing, [], `Missing keys in zh-TW.js: ${missing.join(', ')}`);
+test('ZH-TW, JA, and KO Studio i18n bundles cover 100% of English keys', () => {
+  const enKeys = Object.keys(enStrings);
+  for (const [locale, bundle] of [['zh-TW', zhTwStrings], ['ja', jaStrings], ['ko', koStrings]]) {
+    const missing = enKeys.filter((k) => !(k in bundle));
+    assert.deepEqual(missing, [], `Missing keys in ${locale}.js: ${missing.join(', ')}`);
+  }
+});
+
+test('Showcase manifests provide complete 4-language (zh-TW, en, ja, ko) copy', () => {
+  const locales = ['zh-TW', 'en', 'ja', 'ko'];
+  const assertAllLocales = (obj, label) => {
+    for (const loc of locales) {
+      assert.ok(typeof obj?.[loc] === 'string' && obj[loc].trim().length > 0, `Missing ${loc} copy for ${label}`);
+    }
+  };
+  for (const p of PLANTS_MANIFEST) {
+    assertAllLocales(p.name, `plant:${p.id}.name`);
+    assertAllLocales(p.summary, `plant:${p.id}.summary`);
+  }
+  for (const t of BIOMIMETIC_TEXTURES) {
+    assertAllLocales(t.name, `tex:${t.id}.name`);
+    assertAllLocales(t.subtitle, `tex:${t.id}.subtitle`);
+  }
+  for (const s of SCENES_MANIFEST) {
+    assertAllLocales(s.name, `scene:${s.id}.name`);
+    assertAllLocales(s.sub, `scene:${s.id}.sub`);
+  }
+  for (const l of LIGHT_OPTIONS) assertAllLocales(l.name, `light:${l.id}.name`);
+  for (const w of WATER_HABIT_OPTIONS) assertAllLocales(w.name, `water:${w.id}.name`);
+  for (const slot of IDEATION_SLOTS) {
+    assertAllLocales(slot.title, `ideation:${slot.id}.title`);
+    assertAllLocales(slot.desc, `ideation:${slot.id}.desc`);
+  }
 });

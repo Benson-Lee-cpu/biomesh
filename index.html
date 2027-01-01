@@ -30,7 +30,7 @@
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="showcase.css" />
 </head>
@@ -56,9 +56,18 @@
         <button type="button" id="nav-mode-studio" class="bm-mode-btn" role="tab" aria-selected="false" aria-controls="studio-main" tabindex="-1">STUDIO</button>
       </div>
 
-      <div class="bm-lang-pills" role="group" aria-label="Language">
-        <button type="button" id="bm-lang-zh" class="active">繁中</button>
-        <button type="button" id="bm-lang-en">EN</button>
+      <div class="bm-lang-switcher" id="bm-lang-switcher">
+        <button type="button" id="bm-lang-trigger" class="bm-lang-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="bm-lang-pills" aria-label="Select Language">
+          <svg class="bm-lang-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+          <span id="bm-lang-current">繁中</span>
+          <span class="bm-lang-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="bm-lang-pills" class="bm-lang-pills" role="group" aria-label="Language">
+          <button type="button" id="bm-lang-zh" data-bm-lang="zh-TW" class="active" aria-pressed="true"><span class="bm-lang-short">繁中</span><span class="bm-lang-full">繁體中文</span></button>
+          <button type="button" id="bm-lang-en" data-bm-lang="en" aria-pressed="false"><span class="bm-lang-short">EN</span><span class="bm-lang-full">English</span></button>
+          <button type="button" id="bm-lang-ja" data-bm-lang="ja" aria-pressed="false"><span class="bm-lang-short">日本語</span><span class="bm-lang-full">日本語</span></button>
+          <button type="button" id="bm-lang-ko" data-bm-lang="ko" aria-pressed="false"><span class="bm-lang-short">한국어</span><span class="bm-lang-full">한국어</span></button>
+        </div>
       </div>
     </div>
   </nav>
@@ -118,7 +127,7 @@
 
         <!-- WebGL Fallback -->
         <div id="bm-webgl-fallback" class="bm-load-overlay hidden" role="alert">
-          <p>瀏覽器目前無法啟用 WebGL 3D 渲染，下方研究資料仍可完整檢視。</p>
+          <p data-bm-copy="webglFallback">瀏覽器目前無法啟用 WebGL 3D 渲染，下方研究資料仍可完整檢視。</p>
         </div>
       </div>
 

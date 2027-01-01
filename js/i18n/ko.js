@@ -351,5 +351,17 @@ export default {
   "ui.cylinderPanelLabel": "원통 투영 정의",
   "ui.cylinderNoModel1": "모델을 불러와",
   "ui.cylinderNoModel2": "원통 축을 배치하세요",
-  "ui.cylinderPanelMinimize": "최소화 / 복원"
+  "ui.cylinderPanelMinimize": "최소화 / 복원",
+  "ui.layOnFaceBarTitle": "면에 놓기 (F)",
+  "ui.layOnFaceHint": "강조 표시된 면을 클릭하면 해당 면이 프린트 베드에 평평하게 놓입니다",
+  "ui.layOnFaceFaces": "평면 {n}개 감지됨",
+  "ui.layOnFaceDone": "완료",
+  "ui.scale": "크기 조절",
+  "ui.scaleTitle": "모델 치수(mm 또는 %) 조정",
+  "ui.scaleSizeMm": "치수 (mm)",
+  "ui.scalePercent": "비율 (%)",
+  "ui.scaleUniform": "비율 고정",
+  "ui.scaleUniformTitle": "X / Y / Z 가로세로 비율 고정",
+  "ui.scaleReset": "초기화",
+  "ui.scaleOriginal": "원본: {x} × {y} × {z} mm"
 };
