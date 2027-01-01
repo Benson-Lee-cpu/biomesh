@@ -7805,7 +7805,8 @@ initShowcaseApp({
     }
     applySettingsSnapshot({
       version: PROJECT_VERSION,
-      mappingMode: mappingMode ?? 3,
+      scaleUnit: 'mm',
+      mappingMode: mappingMode ?? 5,
       scaleU: scaleMm ?? 24,
       scaleV: scaleMm ?? 24,
       lockScale: true,

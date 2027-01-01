@@ -129,30 +129,45 @@ body[data-app-mode="studio"] #showcase-app {
   min-height: 44px;
 }
 
-.bm-brand::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--lab-accent);
+.bm-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(143, 169, 126, 0.36);
+  background: var(--lab-surface-solid);
+  color: var(--lab-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  box-shadow: var(--lab-highlight);
+}
+
+.bm-brand-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.bm-brand-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
 }
 
 .bm-brand-title {
   font-family: var(--lab-font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   color: var(--lab-text);
 }
 
 .bm-brand-sub {
   font-family: var(--lab-font-mono);
-  font-size: 11px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--lab-muted);
-  border-left: 1px solid var(--lab-border-strong);
-  padding-left: 12px;
 }
 
 .bm-nav-right {
@@ -1495,6 +1510,7 @@ body[data-app-mode="studio"] #showcase-app {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .studio-handoff-btn {
@@ -1507,6 +1523,8 @@ body[data-app-mode="studio"] #showcase-app {
   font-family: var(--lab-font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -1526,13 +1544,29 @@ body[data-app-mode="studio"] #showcase-app {
     gap: 8px;
   }
 
-  .bm-brand-sub {
-    display: none;
+  .bm-brand {
+    gap: 8px;
+  }
+
+  .bm-brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .bm-brand-mark svg {
+    width: 15px;
+    height: 15px;
   }
 
   .bm-brand-title {
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+
+  .bm-brand-sub {
+    font-size: 7.5px;
+    letter-spacing: 0.05em;
   }
 
   .bm-nav-right {
@@ -1688,11 +1722,726 @@ body[data-app-mode="studio"] #showcase-app {
   }
 }
 
+/* Narrow phone navbar tightening (<= 480px, verified at 375px) so EN never clips */
+@media (max-width: 480px) {
+  #bm-global-nav {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .bm-brand {
+    gap: 6px;
+  }
+
+  .bm-brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+
+  .bm-brand-mark svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .bm-brand-title {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  .bm-brand-sub {
+    font-size: 6.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .bm-nav-right {
+    gap: 4px;
+  }
+
+  .bm-mode-switch,
+  .bm-lang-pills {
+    padding: 2px;
+  }
+
+  .bm-mode-btn {
+    min-height: 36px;
+    padding: 0 7px;
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+  }
+
+  .bm-lang-pills button {
+    min-width: 28px;
+    min-height: 36px;
+    padding: 0 5px;
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+}
+
 /* ── Reduced Motion Support ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   #showcase-app *,
-  #bm-global-nav * {
+  #bm-global-nav *,
+  #studio-main * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+ * STUDIO WARM ATELIER DARK HARMONIZATION (Option 2 Pure Minimal)
+ * Unifies Studio with Showcase's warm charcoal + sage + warm ivory design language,
+ * removes duplicate <header>, and surfaces only the 4 essential editing blocks.
+ * ========================================================================== */
+
+body[data-app-mode="studio"] {
+  --bg:           #151412;
+  --surface:      #1A1917;
+  --surface2:     #211F1C;
+  --border:       rgba(239, 234, 224, 0.09);
+  --accent:       #8FA97E;
+  --accent-hover: #A4BC94;
+  --text:         #EFEAE0;
+  --text-muted:   #8A8378;
+  --radius:       8px;
+  --sidebar-w:    360px;
+  --header-h:     0px;
+  background: var(--lab-bg) !important;
+  color: var(--lab-text) !important;
+  font-family: var(--lab-font-sans) !important;
+  padding-top: var(--lab-nav-h) !important;
+}
+
+/* Eliminate duplicate legacy BumpMesh <header> completely */
+body[data-app-mode="studio"] > header {
+  display: none !important;
+}
+
+/* Option 2 Minimal: hide pro-only CAD clutter & noisy overlays while keeping DOM hooks live */
+.studio-hidden-pro,
+body[data-app-mode="studio"] #cylinder-panel,
+body[data-app-mode="studio"] #mesh-diagnostics,
+body[data-app-mode="studio"] #settings-panel.hidden,
+body[data-app-mode="studio"] #gallery-panel.hidden,
+body[data-app-mode="studio"] main.gallery-open #settings-panel,
+body[data-app-mode="studio"] main.sidebar-collapsed #settings-panel,
+body[data-app-mode="studio"] main.sidebar-collapsed #gallery-panel {
+  display: none !important;
+}
+
+body[data-app-mode="studio"] #studio-main {
+  flex: 1;
+  height: calc(100vh - var(--lab-nav-h));
+  min-height: 0;
+  background: var(--lab-bg);
+}
+
+/* ── Studio Viewport: Frosted Floating Toolbar + Bottom Pill ──────────── */
+body[data-app-mode="studio"] #viewport-section {
+  position: relative;
+  background: #161513;
+}
+
+body[data-app-mode="studio"] .studio-handoff-banner {
+  background: rgba(26, 25, 23, 0.92);
+  border-bottom: 1px solid var(--lab-border);
+  padding: 8px 20px;
+  font-size: 12.5px;
+}
+
+.studio-float-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 2px;
+  padding: 4px;
+  background: var(--lab-glass);
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  border: 1px solid rgba(239, 234, 224, 0.14);
+  border-radius: 12px;
+  box-shadow: var(--lab-shadow-float);
+}
+
+/* Push floating toolbar neatly below handoff banner when banner is visible */
+body[data-app-mode="studio"] #studio-handoff-banner:not(.hidden) ~ .studio-float-toolbar {
+  top: 60px;
+}
+
+.studio-tool-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(239, 234, 224, 0.82);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms var(--lab-ease), color 150ms var(--lab-ease);
+}
+
+.studio-tool-btn:hover:not(:disabled) {
+  background: rgba(239, 234, 224, 0.10);
+  color: var(--lab-text);
+}
+
+.studio-tool-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.studio-tool-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgba(239, 234, 224, 0.14);
+}
+
+.studio-tool-toggle {
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: rgba(239, 234, 224, 0.82);
+  font-family: var(--lab-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 150ms var(--lab-ease), border-color 150ms var(--lab-ease), color 150ms var(--lab-ease);
+}
+
+.studio-tool-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.studio-tool-toggle:hover {
+  background: rgba(239, 234, 224, 0.10);
+  color: var(--lab-text);
+}
+
+.studio-tool-toggle:has(input:checked) {
+  background: var(--lab-accent-soft);
+  border-color: rgba(143, 169, 126, 0.48);
+  color: #D7E6CC;
+}
+
+.studio-float-toolbar .section-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(239, 234, 224, 0.14);
+}
+
+.studio-float-toolbar .section-controls.hidden {
+  display: none;
+}
+
+.studio-float-toolbar .section-btn {
+  min-width: 26px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--lab-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lab-secondary);
+  font-family: var(--lab-font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.studio-float-toolbar .section-btn.active {
+  background: var(--lab-accent-soft);
+  border-color: rgba(143, 169, 126, 0.55);
+  color: #DCE9D2;
+}
+
+/* Transform bottom viewport footer into Showcase's twin floating frosted pill */
+body[data-app-mode="studio"] #viewport-footer {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  right: auto;
+  height: auto;
+  width: auto;
+  max-width: calc(100% - 40px);
+  padding: 6px 14px;
+  gap: 12px;
+  background: rgba(21, 20, 18, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(239, 234, 224, 0.14);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.20);
+  z-index: 15;
+}
+
+body[data-app-mode="studio"] #mesh-info {
+  font-family: var(--lab-font-mono);
+  font-size: 11px;
+  color: rgba(239, 234, 224, 0.80);
+}
+
+body[data-app-mode="studio"] .viewport-controls-hint {
+  font-family: var(--lab-font-mono);
+  font-size: 10.5px;
+  color: rgba(239, 234, 224, 0.52);
+  margin-left: 0;
+}
+
+/* Sidebar collapse tab styled in Warm Atelier Dark */
+body[data-app-mode="studio"] #sidebar-toggle {
+  background: var(--lab-surface-solid);
+  border: 1px solid var(--lab-border-strong);
+  border-right: none;
+  color: var(--lab-secondary);
+  border-radius: 8px 0 0 8px;
+}
+
+body[data-app-mode="studio"] #sidebar-toggle:hover {
+  background: var(--lab-raised);
+  color: var(--lab-text);
+}
+
+/* ── Studio Right Panel (360px Twin of Showcase Wizard Panel) ─────────── */
+body[data-app-mode="studio"] #settings-panel {
+  width: 360px;
+  background: var(--lab-surface);
+  border-left: 1px solid var(--lab-border);
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 234, 224, 0.16) transparent;
+}
+
+body[data-app-mode="studio"] #settings-panel .panel-section {
+  background: var(--lab-surface-solid);
+  border: 1px solid var(--lab-border);
+  border-radius: 12px;
+  padding: 10px 13px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.studio-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--lab-border);
+}
+
+.studio-sec-sub {
+  font-family: var(--lab-font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--lab-text);
+}
+
+/* 01 Model action buttons */
+body[data-app-mode="studio"] .model-actions-grid {
+  gap: 6px;
+}
+
+body[data-app-mode="studio"] .map-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 6px;
+}
+
+body[data-app-mode="studio"] .upload-btn,
+body[data-app-mode="studio"] .place-on-face-btn,
+body[data-app-mode="studio"] .scale-preset-btn,
+body[data-app-mode="studio"] .rotate-reset-btn,
+body[data-app-mode="studio"] .rotate-apply-btn {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--lab-border);
+  background: var(--lab-bg);
+  color: var(--lab-text);
+  font-family: var(--lab-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms var(--lab-ease), border-color 150ms var(--lab-ease), color 150ms var(--lab-ease);
+}
+
+body[data-app-mode="studio"] .upload-btn:hover,
+body[data-app-mode="studio"] .place-on-face-btn:hover,
+body[data-app-mode="studio"] .scale-preset-btn:hover,
+body[data-app-mode="studio"] .rotate-reset-btn:hover {
+  background: var(--lab-raised);
+  border-color: var(--lab-border-strong);
+  color: var(--lab-text);
+}
+
+body[data-app-mode="studio"] .place-on-face-btn.active,
+body[data-app-mode="studio"] .scale-uniform-btn.active {
+  background: var(--lab-accent-soft);
+  border-color: rgba(143, 169, 126, 0.52);
+  color: #E2EED8;
+}
+
+body[data-app-mode="studio"] .scale-controls,
+body[data-app-mode="studio"] .rotate-controls {
+  background: var(--lab-bg);
+  border: 1px solid var(--lab-border);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+body[data-app-mode="studio"] .gallery-open-count {
+  background: var(--lab-raised);
+  color: var(--lab-secondary);
+  border-radius: 999px;
+  font-family: var(--lab-font-mono);
+  font-size: 10.5px;
+}
+
+/* 02 Preset texture grid — 2 compact quick-pick rows (8 swatches) + 140-texture gallery below */
+body[data-app-mode="studio"] .preset-grid {
+  gap: 6px;
+}
+
+body[data-app-mode="studio"] .preset-grid > .preset-swatch:nth-child(n + 9) {
+  display: none;
+}
+
+body[data-app-mode="studio"] .preset-swatch {
+  aspect-ratio: 1.42 / 1;
+  border-radius: 8px;
+  border: 1.5px solid var(--lab-border);
+  transition: border-color 150ms var(--lab-ease), transform 120ms var(--lab-ease);
+}
+
+body[data-app-mode="studio"] .preset-swatch:hover {
+  border-color: var(--lab-border-strong);
+  transform: none;
+}
+
+body[data-app-mode="studio"] .preset-swatch.active {
+  border-color: var(--lab-accent);
+  box-shadow: 0 0 0 1px var(--lab-accent);
+}
+
+/* 03 Relief sliders & warm custom toggle switch (No glaring white checkboxes!) */
+body[data-app-mode="studio"] .form-row label {
+  color: var(--lab-secondary);
+  font-size: 13px;
+}
+
+body[data-app-mode="studio"] input[type="range"] {
+  accent-color: var(--lab-accent);
+  background: rgba(239, 234, 224, 0.14);
+  height: 4px;
+  border-radius: 999px;
+}
+
+body[data-app-mode="studio"] input[type="range"]::-webkit-slider-thumb {
+  background: var(--lab-cta-bg);
+  border: 2px solid var(--lab-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+body[data-app-mode="studio"] input[type="number"].val {
+  width: 68px;
+  min-width: 68px;
+  padding: 4px 6px;
+  background: var(--lab-bg);
+  border: 1px solid var(--lab-border);
+  border-radius: 6px;
+  color: var(--lab-text);
+  font-family: var(--lab-font-mono);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+body[data-app-mode="studio"] input[type="number"].val:focus {
+  border-color: var(--lab-accent);
+  outline: none;
+}
+
+.studio-preview-switch-row {
+  padding-top: 6px;
+  border-top: 1px solid var(--lab-border);
+}
+
+.studio-switch-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--lab-text) !important;
+  font-size: 13.5px !important;
+}
+
+.studio-switch-label input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.studio-switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(239, 234, 224, 0.14);
+  border: 1px solid var(--lab-border-strong);
+  transition: background-color 180ms var(--lab-ease), border-color 180ms var(--lab-ease);
+  flex-shrink: 0;
+}
+
+.studio-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--lab-secondary);
+  transition: transform 180ms var(--lab-ease), background-color 180ms var(--lab-ease);
+}
+
+.studio-switch-label input:checked + .studio-switch-track {
+  background: var(--lab-accent);
+  border-color: var(--lab-accent);
+}
+
+.studio-switch-label input:checked + .studio-switch-track::after {
+  transform: translateX(16px);
+  background: var(--lab-bg);
+}
+
+/* 04 Export: 3-level quality + Warm Ivory Primary CTA */
+.studio-quality-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body[data-app-mode="studio"] .export-buttons {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+body[data-app-mode="studio"] .studio-export-primary {
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--lab-cta-bg) !important;
+  border: 1px solid var(--lab-cta-bg) !important;
+  color: var(--lab-cta-text) !important;
+  font-family: var(--lab-font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--lab-ease), transform 120ms var(--lab-ease);
+}
+
+body[data-app-mode="studio"] .studio-export-primary:hover:not(:disabled) {
+  background: var(--lab-cta-hover) !important;
+}
+
+body[data-app-mode="studio"] .studio-export-secondary {
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--lab-bg) !important;
+  border: 1px solid var(--lab-border-strong) !important;
+  color: var(--lab-text) !important;
+  font-family: var(--lab-font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms var(--lab-ease), border-color 160ms var(--lab-ease);
+}
+
+body[data-app-mode="studio"] .studio-export-secondary:hover:not(:disabled) {
+  background: var(--lab-raised) !important;
+}
+
+body[data-app-mode="studio"] .export-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+body[data-app-mode="studio"] .export-progress-track {
+  background: var(--lab-bg);
+  border: 1px solid var(--lab-border);
+  border-radius: 999px;
+}
+
+body[data-app-mode="studio"] .export-progress-bar {
+  background: var(--lab-accent);
+  border-radius: 999px;
+}
+
+.studio-legal-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--lab-muted);
+  font-size: 11px;
+}
+
+body[data-app-mode="studio"] .studio-legal-row .license-link {
+  width: auto;
+  padding: 2px 4px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--lab-muted);
+  background: transparent;
+  border: none;
+}
+
+body[data-app-mode="studio"] .studio-legal-row .license-link:hover {
+  color: var(--lab-secondary);
+}
+
+/* ── Studio Texture Gallery Panel & Modals (Warm Atelier Dark) ────────── */
+body[data-app-mode="studio"] #gallery-panel {
+  width: 360px;
+  background: var(--lab-surface);
+  border-left: 1px solid var(--lab-border);
+}
+
+body[data-app-mode="studio"] .gallery-header,
+body[data-app-mode="studio"] .gallery-toolbar,
+body[data-app-mode="studio"] .gallery-status {
+  border-color: var(--lab-border);
+}
+
+body[data-app-mode="studio"] .gallery-search {
+  background: var(--lab-bg);
+  border: 1px solid var(--lab-border);
+  border-radius: 8px;
+  color: var(--lab-text);
+}
+
+body[data-app-mode="studio"] .gallery-done-btn {
+  background: var(--lab-cta-bg);
+  color: var(--lab-cta-text);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+body[data-app-mode="studio"] .gallery-chip.active,
+body[data-app-mode="studio"] .gallery-turntable-btn.active {
+  background: var(--lab-accent-soft);
+  border-color: rgba(143, 169, 126, 0.52);
+  color: #E2EED8;
+}
+
+body[data-app-mode="studio"] .gallery-tile.active {
+  border-color: var(--lab-accent);
+  box-shadow: 0 0 0 1px var(--lab-accent);
+}
+
+/* ── Mobile / Narrow Studio Responsiveness ────────────────────────────── */
+@media (max-width: 767px) {
+  body[data-app-mode="studio"] #studio-main {
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - var(--lab-nav-h));
+    overflow-y: auto;
+  }
+
+  body[data-app-mode="studio"] #viewport-section {
+    height: 40vh;
+    min-height: 260px;
+    max-height: 340px;
+    flex: none;
+  }
+
+  body[data-app-mode="studio"] #settings-panel,
+  body[data-app-mode="studio"] #gallery-panel {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--lab-border);
+    overflow-y: visible;
+  }
+
+  body[data-app-mode="studio"] #sidebar-toggle {
+    display: none;
+  }
+
+  body[data-app-mode="studio"] .studio-float-toolbar,
+  body[data-app-mode="studio"] #studio-handoff-banner:not(.hidden) ~ .studio-float-toolbar {
+    top: auto;
+    bottom: 10px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100% - 16px);
+    padding: 3px;
+    gap: 1px;
+  }
+
+  body[data-app-mode="studio"] .studio-tool-btn {
+    min-width: 30px;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+
+  body[data-app-mode="studio"] .studio-tool-toggle {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  body[data-app-mode="studio"] .studio-handoff-banner {
+    padding: 6px 10px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  body[data-app-mode="studio"] .studio-handoff-items {
+    gap: 4px 10px;
+  }
+
+  body[data-app-mode="studio"] .studio-handoff-btn {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  body[data-app-mode="studio"] #viewport-footer {
+    display: none;
   }
 }

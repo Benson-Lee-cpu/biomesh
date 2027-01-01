@@ -33,23 +33,21 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="showcase.css" />
-  <script>
-    // Apply saved theme before first paint to avoid flash
-    (function() {
-      const t = localStorage.getItem('stlt-theme');
-      // If user never picked a theme, respect their OS preference
-      const prefersDark = t ? t === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (!prefersDark) document.documentElement.setAttribute('data-theme', 'light');
-    })();
-  </script>
 </head>
 <body data-app-mode="showcase">
-  <!-- ─── Minimal Lab-HUD Dual-Mode Navbar ─────────────────────────── -->
+  <!-- ─── Unified Warm Atelier Dual-Mode Navbar ────────────────────── -->
   <nav id="bm-global-nav" aria-label="Primary mode navigation">
-    <a href="#bm-hero-stage" class="bm-brand">
-      <span class="bm-brand-title">BIO MESH</span>
-      <span class="bm-brand-sub">LAB EDITION</span>
+    <a href="#bm-hero-stage" class="bm-brand" aria-label="BioMesh Studio powered by BumpMesh">
+      <span class="bm-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z"/>
+          <path d="M12 2.5v19M4 7l8 4.5L20 7M7.5 11.8l4.5 2.5 4.5-2.5"/>
+        </svg>
+      </span>
+      <span class="bm-brand-stack">
+        <span class="bm-brand-title">BIOMESH STUDIO</span>
+        <span class="bm-brand-sub">POWERED BY BUMPMESH</span>
+      </span>
     </a>
 
     <div class="bm-nav-right">
@@ -232,25 +230,14 @@
     </footer>
   </div>
 
-  <!-- ─── Mode 2: Original BumpMesh Full Studio Editor (100% Preserved) ── -->
-  <header>
+  <!-- ─── Legacy BumpMesh Header (Hidden; engine hooks preserved cleanly) ─ -->
+  <header aria-hidden="true">
     <div class="logo">
       <img src="logo.png" alt="BumpMesh" width="24" height="24" />
       <span>BumpMesh <span id="app-version" class="app-version"></span></span>
     </div>
     <div class="header-actions">
       <div class="project-io">
-        <button id="undo-btn" class="icon-btn" data-i18n-title="header.undo" title="Undo (Ctrl+Z)" disabled>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-        </button>
-        <button id="redo-btn" class="icon-btn" data-i18n-title="header.redo" title="Redo (Ctrl+Shift+Z)" disabled>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
-        </button>
-        <span class="project-io-gap" aria-hidden="true"></span>
-        <button id="reset-settings-btn" class="icon-btn" data-i18n-title="header.resetSettings" title="Reset settings to defaults">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>
-        </button>
-        <span class="project-io-gap" aria-hidden="true"></span>
         <button id="export-project-btn" class="icon-btn text-btn" data-i18n-title="header.exportProject" title="Save project (.bumpmesh)">
           <span data-i18n="header.save">Save</span>
         </button>
@@ -271,12 +258,8 @@
           <button id="export-go-btn" class="export-go-btn" data-i18n="header.exportGo">Save</button>
         </div>
       </div>
-      <div class="lang-seg">
-      </div>
-      <button id="theme-toggle" class="theme-toggle"
-        data-i18n-title="theme.toggleTitle"
-        data-i18n-aria-label="theme.toggleAriaLabel"
-        title="Toggle light / dark mode" aria-label="Toggle light/dark mode">
+      <div class="lang-seg"></div>
+      <button id="theme-toggle" class="theme-toggle" type="button">
         <span class="icon-moon" data-i18n="theme.dark">Dark Theme</span>
         <span class="icon-sun" data-i18n="theme.light">Light Theme</span>
       </button>
@@ -292,6 +275,35 @@
           <button type="button" id="studio-handoff-back" class="studio-handoff-btn">← 返回展場</button>
           <button type="button" id="studio-handoff-dismiss" class="studio-handoff-close" aria-label="Dismiss">✕</button>
         </div>
+      </div>
+
+      <!-- Showcase-Matched Frosted Floating Studio Toolbar (Undo/Redo/Reset + Wireframe/Section) -->
+      <div class="studio-float-toolbar" role="toolbar" aria-label="Studio viewport actions">
+        <button id="undo-btn" class="studio-tool-btn" data-i18n-title="header.undo" title="Undo (Ctrl+Z)" disabled>
+          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+        </button>
+        <button id="redo-btn" class="studio-tool-btn" data-i18n-title="header.redo" title="Redo (Ctrl+Shift+Z)" disabled>
+          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+        </button>
+        <button id="reset-settings-btn" class="studio-tool-btn" data-i18n-title="header.resetSettings" title="Reset settings">
+          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>
+        </button>
+        <span class="studio-tool-sep" aria-hidden="true"></span>
+        <label class="studio-tool-toggle">
+          <input type="checkbox" id="wireframe-toggle" />
+          <span data-i18n="ui.wireframe">Wireframe</span>
+        </label>
+        <label class="studio-tool-toggle" data-i18n-title="ui.sectionTitle" title="Cut the model open to inspect inner surfaces">
+          <input type="checkbox" id="section-toggle" />
+          <span data-i18n="ui.section">Section</span>
+        </label>
+        <div id="section-controls" class="section-controls hidden" role="group" data-i18n-aria-label="ui.sectionControls" aria-label="Section plane">
+          <button type="button" class="section-btn" data-section-axis="x" title="X">X</button>
+          <button type="button" class="section-btn" data-section-axis="y" title="Y">Y</button>
+          <button type="button" class="section-btn" data-section-axis="z" title="Z">Z</button>
+          <button type="button" class="section-btn" id="section-flip" data-i18n="ui.sectionFlip">Flip</button>
+        </div>
+        <input type="checkbox" id="projection-toggle" hidden />
       </div>
       <div id="drop-zone" class="drop-zone">
         <div id="drop-hint" class="drop-hint">
@@ -352,26 +364,6 @@
       </div>
       <div id="viewport-footer">
         <span id="mesh-info" class="mesh-info"></span>
-        <label class="wireframe-toggle">
-          <input type="checkbox" id="wireframe-toggle" />
-          <span data-i18n="ui.wireframe">Wireframe</span>
-        </label>
-        <label class="wireframe-toggle">
-          <input type="checkbox" id="projection-toggle" />
-          <span data-i18n="ui.perspective">Perspective View</span>
-        </label>
-        <label class="wireframe-toggle" data-i18n-title="ui.sectionTitle"
-          title="Cut the model open to check and mask its inner surfaces. Drag the arrow to move the cut, the rings to tilt it.">
-          <input type="checkbox" id="section-toggle" />
-          <span data-i18n="ui.section">Section View</span>
-        </label>
-        <div id="section-controls" class="section-controls hidden" role="group"
-          data-i18n-aria-label="ui.sectionControls" aria-label="Section plane">
-          <button type="button" class="section-btn" data-section-axis="x" data-i18n-title="ui.sectionXTitle" title="Cut perpendicular to the X axis">X</button>
-          <button type="button" class="section-btn" data-section-axis="y" data-i18n-title="ui.sectionYTitle" title="Cut perpendicular to the Y axis">Y</button>
-          <button type="button" class="section-btn" data-section-axis="z" data-i18n-title="ui.sectionZTitle" title="Cut perpendicular to the Z axis">Z</button>
-          <button type="button" class="section-btn" id="section-flip" data-i18n="ui.sectionFlip" data-i18n-title="ui.sectionFlipTitle" title="Show the other half">Flip</button>
-        </div>
         <!-- SpaceMouse speed and reversed axes (js/spaceMousePanel.js); shown once a puck has been seen in this browser -->
         <div id="spacemouse-wrap" class="spacemouse-wrap hidden">
           <button type="button" id="spacemouse-btn" class="spacemouse-btn" aria-expanded="false" aria-controls="spacemouse-panel"
@@ -394,7 +386,6 @@
             <p class="spacemouse-note" data-i18n="ui.spaceMouseNote">By default the puck moves the model, like the 3Dconnexion driver does. The browser reads the puck directly, so the driver's own speed and reversed axes don't apply here. Set them here instead.</p>
           </div>
         </div>
-
         <div class="viewport-controls-hint" data-i18n="ui.controlsHint">Left drag: orbit &nbsp;·&nbsp; Right drag: pan &nbsp;·&nbsp; Scroll: zoom</div>
       </div>
     </section>
@@ -409,8 +400,12 @@
 
     <aside id="settings-panel">
 
-      <!-- Load STL -->
-      <section class="panel-section">
+      <!-- 01 Model (Option 2 Minimal Studio) -->
+      <section class="panel-section studio-sec-model">
+        <div class="studio-sec-head">
+          <span class="bm-mono-tag accent">01 // MODEL</span>
+          <span class="studio-sec-sub" data-bm-copy="studioSecModel">模型與尺寸</span>
+        </div>
         <div class="load-stl-row model-actions-grid">
           <label class="upload-btn" for="stl-file-input" style="justify-content:center;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -502,16 +497,18 @@
             <button id="rotate-reset-btn" class="rotate-reset-btn" data-i18n="ui.rotateReset">Reset</button>
           </div>
         </div>
-        <p style="margin:.4em 0 0;font-size:.75rem;opacity:.55;text-align:center;" data-i18n="ui.localProcessingNote">All processing runs locally in your browser — no data is uploaded.</p>
+        <p class="studio-hidden-pro" style="margin:.4em 0 0;font-size:.75rem;opacity:.55;text-align:center;" data-i18n="ui.localProcessingNote">All processing runs locally in your browser — no data is uploaded.</p>
       </section>
 
-      <!-- Displacement Map -->
-      <section class="panel-section">
-        <h2 data-i18n="sections.displacementMap">Displacement Map</h2>
+      <!-- 02 Surface Texture -->
+      <section class="panel-section studio-sec-texture">
+        <div class="studio-sec-head">
+          <span class="bm-mono-tag accent">02 // SURFACE</span>
+          <span class="studio-sec-sub" data-bm-copy="studioSecTexture">表面紋理</span>
+        </div>
+        <h2 class="studio-hidden-pro" data-i18n="sections.displacementMap">Displacement Map</h2>
 
-        <!-- Texture layers: every layer has its own texture, projection/displacement settings and
-             surface mask; the sidebar always edits the highlighted one (js/main.js _renderLayerStrip) -->
-        <div id="layer-strip" class="layer-strip">
+        <div id="layer-strip" class="layer-strip studio-hidden-pro">
           <div id="layer-list" class="layer-list" role="list"></div>
           <button id="layer-add-btn" class="layer-add-btn" type="button"
             data-i18n-title="layers.addTitle" title="Add a layer with its own texture, settings and surface">
@@ -544,7 +541,7 @@
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
-        <div class="form-row invert-texture-row">
+        <div class="form-row invert-texture-row studio-hidden-pro">
           <label class="checkbox-label" for="invert-texture"
             data-i18n-title="tooltips.invertTexture"
             title="Swaps black and white in the displacement map, so dark areas become raised instead of light ones.">
@@ -552,15 +549,15 @@
             <span data-i18n="labels.invertTexture">Invert texture ⓘ</span>
           </label>
         </div>
-        <div class="form-row slider-row">
+        <div class="form-row slider-row studio-hidden-pro">
           <label for="texture-smoothing" data-i18n="labels.textureSmoothing" data-i18n-title="tooltips.textureSmoothing" title="Applies a Gaussian blur to the displacement map. Higher values produce softer, more gradual surface detail. 0 = off.">Texture Smoothing ⓘ</label>
           <input type="range" id="texture-smoothing" min="0" max="20" step="any" value="0" />
           <input type="number" class="val" id="texture-smoothing-val" value="0" min="0" max="20" step="any" data-wheel-decimals="1" />
         </div>
       </section>
 
-      <!-- Projection -->
-      <section class="panel-section">
+      <!-- Projection (Hidden in Option 2 Minimal — defaults cleanly to seamless Triplanar) -->
+      <section class="panel-section studio-hidden-pro">
         <h2 data-i18n="sections.projection">Projection</h2>
         <div class="form-row">
           <label for="mapping-mode" data-i18n="labels.mode">Mode</label>
@@ -632,15 +629,19 @@
         <p id="stamp-hint" class="advanced-blurb stamp-hint" style="display:none" data-i18n="ui.stampHint">Drag the stamp on the model to move it, then scroll to resize it.</p>
       </section>
 
-      <!-- Displacement -->
-      <section class="panel-section">
-        <h2 data-i18n="sections.displacement">Displacement</h2>
+      <!-- 03 Relief Depth & Scale (Option 2 Minimal) -->
+      <section class="panel-section studio-sec-relief">
+        <div class="studio-sec-head">
+          <span class="bm-mono-tag accent">03 // RELIEF &amp; SCALE</span>
+          <span class="studio-sec-sub" data-bm-copy="studioSecRelief">浮雕深度與尺寸</span>
+        </div>
+        <h2 class="studio-hidden-pro" data-i18n="sections.displacement">Displacement</h2>
         <div class="form-row slider-row">
           <label for="amplitude" data-i18n="labels.textureHeight">Texture height (mm)</label>
           <input type="range" id="amplitude" min="0" max="2" step="0.01" value="0.5" />
           <input type="number" class="val" id="amplitude-val" value="0.5" min="0" max="100" step="0.01" data-wheel-decimals="2" />
         </div>
-        <div class="form-row">
+        <div class="form-row studio-hidden-pro">
           <label class="checkbox-label" for="invert-displacement">
             <input type="checkbox" id="invert-displacement" />
             <span data-i18n="labels.invertDisplacement">Reverse direction (push in instead of out)</span>
@@ -650,7 +651,7 @@
           ⚠ Texture height exceeds 10% of the smallest model dimension — geometry overlaps may occur in the exported STL.
         </div>
 
-        <div class="form-row">
+        <div class="form-row studio-hidden-pro">
           <label class="checkbox-label" for="symmetric-displacement"
             data-i18n-title="tooltips.symmetricDisplacement"
             title="When on, 50% grey = no displacement; white pushes out, black pushes in. Keeps part volume roughly constant.">
@@ -658,41 +659,37 @@
             <span data-i18n="labels.symmetricDisplacement">Symmetric displacement ⓘ</span>
           </label>
         </div>
-        <div class="form-row">
-          <label class="checkbox-label" for="displacement-preview"
+
+        <div class="form-row slider-row">
+          <label for="scale-u" data-bm-copy="studioScaleLabel">紋理尺寸 (mm)</label>
+          <input type="range" id="scale-u" min="0" max="1000" step="1" value="435" />
+          <input type="number" class="val" id="scale-u-val" value="25" min="0.01" max="10000" step="any" />
+        </div>
+
+        <div class="form-row studio-preview-switch-row">
+          <label class="checkbox-label studio-switch-label" for="displacement-preview"
             data-i18n-title="tooltips.displacementPreview"
-            title="Subdivides the mesh and displaces vertices in real-time so you can judge the actual depth. GPU-intensive on complex models.">
+            title="Subdivides the mesh and displaces vertices in real-time so you can judge the actual depth.">
             <input type="checkbox" id="displacement-preview" />
-            <span data-i18n="labels.displacementPreview">3D Preview ⓘ</span>
+            <span class="studio-switch-track" aria-hidden="true"></span>
+            <span data-i18n="labels.displacementPreview">3D Preview</span>
           </label>
           <span id="displacement-preview-spinner" class="mesh-diag-spinner hidden"
             data-i18n-title="progress.subdividingPreview" title="Preparing preview…"></span>
         </div>
       </section>
 
-      <!-- Transform -->
-      <section class="panel-section">
+      <!-- Hidden Pro Transform Controls (U=V stays locked via #lock-scale; zero JS breakage) -->
+      <section class="panel-section studio-hidden-pro">
         <h2 data-i18n="sections.transform">Transform</h2>
         <p class="advanced-blurb" data-i18n="labels.scaleManualHint">Type a value in the box for smaller or larger sizes</p>
-
-        <div class="form-row slider-row">
-          <label for="scale-u" data-i18n="labels.textureSizeU" data-i18n-title="tooltips.textureSize" title="Physical size of one texture repeat in millimetres — the same value gives the same physical pattern size on any model.">Size U (mm)</label>
-          <input type="range" id="scale-u" min="0" max="1000" step="1" value="435" />
-          <input type="number" class="val" id="scale-u-val" value="25" min="0.01" max="10000" step="any" />
-        </div>
         <div class="lock-row">
           <div class="lock-line"></div>
-          <button id="lock-scale" class="lock-btn active" data-i18n-title="tooltips.proportionalScaling" data-i18n-aria-label="tooltips.proportionalScalingAria" title="Proportional scaling (U = V)" aria-pressed="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-              <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2"/>
-            </svg>
-          </button>
+          <button id="lock-scale" class="lock-btn active" title="Proportional scaling (U = V)" aria-pressed="true"></button>
           <div class="lock-line"></div>
         </div>
-
         <div class="form-row slider-row">
-          <label for="scale-v" data-i18n="labels.textureSizeV" data-i18n-title="tooltips.textureSize" title="Physical size of one texture repeat in millimetres — the same value gives the same physical pattern size on any model.">Size V (mm)</label>
+          <label for="scale-v" data-i18n="labels.textureSizeV">Size V (mm)</label>
           <input type="range" id="scale-v" min="0" max="1000" step="1" value="435" />
           <input type="number" class="val" id="scale-v-val" value="25" min="0.01" max="10000" step="any" />
         </div>
@@ -712,15 +709,15 @@
           <input type="number" class="val" id="rotation-val" value="0" min="0" max="360" step="1" />
         </div>
         <div class="form-row" id="rotate-around-z-row">
-          <label class="checkbox-label" for="rotate-around-z" data-i18n-title="tooltips.rotateAroundZ" title="Triplanar / Cubic: turn the side projections around the vertical axis by the Rotation angle instead of rotating the texture inside each side face. Directional patterns like wood grain then run the same way on top and side faces.">
+          <label class="checkbox-label" for="rotate-around-z">
             <input type="checkbox" id="rotate-around-z" />
-            <span data-i18n="labels.rotateAroundZ">Rotate side faces around Z ⓘ</span>
+            <span data-i18n="labels.rotateAroundZ">Rotate side faces around Z</span>
           </label>
         </div>
       </section>
 
-      <!-- Masking (collapsible, collapsed by default to keep core workflow focused) -->
-      <section class="panel-section advanced-section collapsed" id="masking-section">
+      <!-- Masking (Hidden in Option 2 Minimal — engine hooks kept intact) -->
+      <section class="panel-section advanced-section collapsed studio-hidden-pro" id="masking-section">
         <h2 class="advanced-toggle" id="masking-toggle" aria-expanded="false" role="button" tabindex="0">
           <span class="advanced-chevron" aria-hidden="true">▸</span>
           <span data-i18n="sections.masking">Masking</span>
@@ -848,8 +845,8 @@
         </div>
       </section>
 
-      <!-- Advanced / Beta Features (collapsible) -->
-      <section class="panel-section advanced-section collapsed" id="advanced-section">
+      <!-- Advanced / Beta Features (Hidden in Option 2 Minimal — engine hooks kept intact) -->
+      <section class="panel-section advanced-section collapsed studio-hidden-pro" id="advanced-section">
         <h2 class="advanced-toggle" id="advanced-toggle"
             data-i18n="sections.advancedFeatures"
             data-i18n-title="tooltips.advancedFeatures"
@@ -927,36 +924,41 @@
         </div>
       </section>
 
-      <!-- Export -->
-      <section class="panel-section">
-        <h2 data-i18n="sections.export" data-i18n-title="tooltips.export" title="Smaller edge length = finer displacement detail. Output is then decimated to the triangle limit.">Export ⓘ</h2>
-        <button id="smart-res-btn" class="smart-res-btn" disabled
-                data-i18n="labels.smartRes"
-                data-i18n-title="tooltips.smartRes"
-                title="Pick resolution and Max Triangles based on the active texture's detail, the model's surface area, and the displacement amplitude.">Suggest values (change to taste)</button>
-        <div id="smart-res-info" class="smart-res-info hidden"></div>
-        <div class="form-row slider-row">
-          <label for="refine-length" data-i18n="labels.resolution" data-i18n-title="tooltips.resolution" title="Edges longer than this value will be split during export">Resolution (mm)</label>
+      <!-- 04 Export (Option 2 Minimal: 3-Level Print Quality + Export STL / 3MF) -->
+      <section class="panel-section studio-sec-export">
+        <div class="studio-sec-head">
+          <span class="bm-mono-tag accent">04 // EXPORT</span>
+          <span class="studio-sec-sub" data-bm-copy="studioSecExport">匯出可列印 3D 檔</span>
+        </div>
+        <h2 class="studio-hidden-pro" data-i18n="sections.export">Export</h2>
+        <div class="studio-quality-block">
+          <span class="bm-mono-tag muted" data-bm-copy="studioQualityLabel">列印精細度</span>
+          <div id="studio-quality-seg" class="bm-seg-row" role="group" aria-label="Print export detail quality">
+            <button type="button" class="bm-seg-btn" data-print-quality="draft" data-bm-copy="studioQualityDraft">快速草稿</button>
+            <button type="button" class="bm-seg-btn active" data-print-quality="standard" data-bm-copy="studioQualityStd">標準推薦</button>
+            <button type="button" class="bm-seg-btn" data-print-quality="fine" data-bm-copy="studioQualityFine">精細高模</button>
+          </div>
+        </div>
+        <button id="smart-res-btn" class="smart-res-btn studio-hidden-pro" disabled data-i18n="labels.smartRes">Suggest values</button>
+        <div id="smart-res-info" class="smart-res-info hidden studio-hidden-pro"></div>
+        <div class="form-row slider-row studio-hidden-pro">
+          <label for="refine-length" data-i18n="labels.resolution">Resolution (mm)</label>
           <div class="slider-stack">
-            <input type="range" id="refine-length" min="0.01" max="2" step="0.01" value="1" />
+            <input type="range" id="refine-length" min="0.01" max="2" step="0.01" value="0.75" />
             <div class="slider-captions">
               <span data-i18n="labels.resCoarse">coarse</span>
               <span data-i18n="labels.resFine">fine</span>
             </div>
           </div>
-          <input type="number" class="val" id="refine-length-val" value="1" min="0.01" max="100" step="0.01" data-wheel-decimals="2" />
+          <input type="number" class="val" id="refine-length-val" value="0.75" min="0.01" max="100" step="0.01" data-wheel-decimals="2" />
         </div>
-        <div id="resolution-warning" class="resolution-warning hidden" data-i18n="warnings.resolutionTooCoarse">
-          ⚠ Resolution is coarser than 1/100 of the model's bounding box diagonal — fine details will be lost. Lower the value for finer results.
+        <div id="resolution-warning" class="resolution-warning hidden studio-hidden-pro" data-i18n="warnings.resolutionTooCoarse"></div>
+        <div class="form-row slider-row studio-hidden-pro">
+          <label for="max-triangles" data-i18n="labels.outputTriangles">Output Triangles</label>
+          <input type="range" id="max-triangles" min="10000" max="20000000" step="10000" value="850000" />
+          <span class="val" id="max-triangles-val">0.85 M</span>
         </div>
-        <div class="form-row slider-row">
-          <label for="max-triangles" data-i18n="labels.outputTriangles" data-i18n-title="tooltips.outputTriangles" title="Mesh is fully subdivided first, then decimated down to this count">Output Triangles</label>
-          <input type="range" id="max-triangles" min="10000" max="20000000" step="10000" value="750000" />
-          <span class="val" id="max-triangles-val">0.75 M</span>
-        </div>
-        <div id="tri-limit-warning" class="tri-limit-warning hidden" data-i18n="warnings.safetyCapHit">
-          ⚠ 16M-triangle safety cap hit during subdivision — result may still be coarser than requested edge length.
-        </div>
+        <div id="tri-limit-warning" class="tri-limit-warning hidden studio-hidden-pro" data-i18n="warnings.safetyCapHit"></div>
 
         <div id="export-progress" class="export-progress hidden">
           <div class="export-progress-track">
@@ -966,13 +968,16 @@
           <span id="export-progress-label" data-i18n="progress.processing">Processing…</span>
         </div>
         <div class="export-buttons">
-          <button id="export-btn" class="export-btn" disabled data-i18n="ui.exportStl" data-i18n-title="tooltips.exportStl" title="Widely compatible with all slicers">Export STL</button>
-          <button id="export-3mf-btn" class="export-btn" disabled data-i18n="ui.export3mf" data-i18n-title="tooltips.export3mf" title="Smaller file size — may not be accepted by all slicers">Export 3MF</button>
+          <button id="export-btn" class="export-btn studio-export-primary" disabled data-i18n="ui.exportStl" data-i18n-title="tooltips.exportStl" title="Widely compatible with all slicers">Export STL</button>
+          <button id="export-3mf-btn" class="export-btn studio-export-secondary" disabled data-i18n="ui.export3mf" data-i18n-title="tooltips.export3mf" title="Smaller file size">Export 3MF</button>
         </div>
       </section>
 
-      <button id="license-link" class="license-link" data-i18n="license.btn">License &amp; Terms</button>
-      <button id="imprint-link" class="license-link" data-i18n="imprint.btn">Imprint &amp; Privacy</button>
+      <div class="studio-legal-row">
+        <button id="license-link" class="license-link" data-i18n="license.btn">License &amp; Terms</button>
+        <span aria-hidden="true">·</span>
+        <button id="imprint-link" class="license-link" data-i18n="imprint.btn">Imprint &amp; Privacy</button>
+      </div>
 
     </aside>
 

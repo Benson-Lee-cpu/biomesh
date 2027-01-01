@@ -675,13 +675,11 @@ const fragmentShader = /* glsl */`
     vec3 smoothN = normalize(vSmoothNormal) * (gl_FrontFacing ? 1.0 : -1.0);
     bumpN = normalize(mix(smoothN, bumpN, coverSum));
 
-    // ── Studio Shading ────────────────────────────────────────────────────
-    // Compute lighting identically for ALL surfaces using a unified albedo
-    // so specular highlights, cavity depth, and diffuse response stay consistent.
-    vec3 tealBase       = vec3(0.22, 0.68, 0.68);
-    vec3 inactiveGrey   = vec3(0.55, 0.57, 0.59);
-    vec3 userMaskColor  = layeredTint == 1 ? inactiveGrey : vec3(0.85, 0.40, 0.15);
-    vec3 angleMaskColor = layeredTint == 1 ? inactiveGrey : vec3(0.45, 0.48, 0.50);
+    // ── Studio Shading (Warm Botanical Sage-Clay harmonizing with Showcase) ─
+    vec3 tealBase       = vec3(0.47, 0.54, 0.44);
+    vec3 inactiveGrey   = vec3(0.44, 0.43, 0.41);
+    vec3 userMaskColor  = layeredTint == 1 ? inactiveGrey : vec3(0.76, 0.46, 0.28);
+    vec3 angleMaskColor = layeredTint == 1 ? inactiveGrey : vec3(0.42, 0.41, 0.39);
 
     // Subtle micro-cavity AO from composited height: recessed grooves darken
     // gently while raised ridges catch light. Scales to 1.0 when amp == 0 or masked.
@@ -698,9 +696,9 @@ const fragmentShader = /* glsl */`
     float NdotL3 = max(dot(bumpN, L3), 0.0);
     float NdotV  = max(dot(bumpN, V), 0.0);
 
-    // Hemisphere ambient fill (sky/ground gradient) weighted by cavity AO
+    // Hemisphere ambient fill (warm studio plaster/charcoal bounce) weighted by cavity AO
     float hemi = bumpN.y * 0.5 + 0.5;
-    vec3 ambientLight = mix(vec3(0.30, 0.34, 0.37), vec3(0.46, 0.50, 0.53), hemi) * cavityAO;
+    vec3 ambientLight = mix(vec3(0.32, 0.31, 0.29), vec3(0.49, 0.48, 0.45), hemi) * cavityAO;
 
     // Anti-firefly GGX specular: widens roughness slightly on steep micro-slopes
     // without using dFdx(bumpN), keeping highlights crisp and sparkle-free.
@@ -721,11 +719,11 @@ const fragmentShader = /* glsl */`
     float rim    = pow(1.0 - NdotV, 3.2) * 0.14 * (0.5 + 0.5 * hemi);
 
     vec3 totalDiffuse = ambientLight
-                      + NdotL1 * vec3(1.00, 0.97, 0.91) * 0.62 * mix(0.82, 1.0, cavityAO)
-                      + NdotL2 * vec3(0.76, 0.86, 1.00) * 0.22 * cavityAO
-                      + NdotL3 * vec3(0.85, 0.72, 0.65) * 0.12 * cavityAO;
-    vec3 totalSpec    = vec3(1.00, 0.98, 0.95) * spec1
-                      + vec3(0.80, 0.90, 1.00) * (spec2 + rim);
+                      + NdotL1 * vec3(1.00, 0.96, 0.90) * 0.64 * mix(0.82, 1.0, cavityAO)
+                      + NdotL2 * vec3(0.90, 0.88, 0.84) * 0.22 * cavityAO
+                      + NdotL3 * vec3(0.84, 0.78, 0.70) * 0.14 * cavityAO;
+    vec3 totalSpec    = vec3(1.00, 0.97, 0.92) * spec1
+                      + vec3(0.92, 0.90, 0.86) * (spec2 + rim);
 
     // Mask tint shows the ACTIVE layer's mask: blend albedo, then apply identical lighting.
     float userMask   = activeLayer == 0 ? vLayerMask.x : activeLayer == 1 ? vLayerMask.y : activeLayer == 2 ? vLayerMask.z : vLayerMask.w;

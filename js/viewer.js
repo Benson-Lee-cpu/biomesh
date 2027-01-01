@@ -218,12 +218,12 @@ export function initViewer(canvas) {
   _maxAnisotropy = isSoftwareGl ? 1 : Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
   setPreviewMaxAnisotropy(_maxAnisotropy);
 
-  // Scene
+  // Scene — Warm Atelier Dark studio charcoal matching Showcase
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x111114);
+  scene.background = new THREE.Color(0x161513);
 
-  // Grid helper — in XY plane (Z-up)
-  grid = new THREE.GridHelper(200, 40, 0x333340, 0x2a2a34);
+  // Grid helper — subtle warm taupe grid in XY plane (Z-up)
+  grid = new THREE.GridHelper(200, 40, 0x35322d, 0x24221e);
   grid.rotation.x = Math.PI / 2;  // rotate to XY plane for Z-up
   grid.position.z = 0;
   scene.add(grid);
@@ -251,7 +251,7 @@ export function initViewer(canvas) {
   dirLight1.castShadow = false;
   scene.add(dirLight1);
 
-  dirLight2 = new THREE.DirectionalLight(0x8899ff, 0.4);
+  dirLight2 = new THREE.DirectionalLight(0xd8d2c6, 0.42);
   dirLight2.position.set(-60, -20, -80);
   scene.add(dirLight2);
 
@@ -1147,7 +1147,9 @@ export function setSceneBackground(hexColor) {
 
 export function setViewerTheme(isLight) {
   if (!scene) return;
-  scene.background = new THREE.Color(isLight ? 0xf0f0f5 : 0x111114);
+  // Always honor Warm Atelier Dark studio backdrop matching Showcase
+  const useLight = false && isLight;
+  scene.background = new THREE.Color(useLight ? 0xf0f0f5 : 0x161513);
   const savedZ = grid ? grid.position.z : 0;
   if (grid) {
     scene.remove(grid);
@@ -1156,8 +1158,8 @@ export function setViewerTheme(isLight) {
   }
   grid = new THREE.GridHelper(
     200, 40,
-    isLight ? 0xb0b0c8 : 0x333340,
-    isLight ? 0xd0d0e0 : 0x2a2a34
+    useLight ? 0xb0b0c8 : 0x35322d,
+    useLight ? 0xd0d0e0 : 0x24221e
   );
   grid.rotation.x = Math.PI / 2;
   grid.position.z = savedZ;

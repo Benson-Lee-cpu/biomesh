@@ -52,6 +52,15 @@ const UI_COPY = {
     copiedBtn: '已複製分享連結',
     estLabel: '概念估算',
     careDaysTpl: '約每 {min}–{max} 天澆透一次',
+    studioSecModel: '模型與尺寸',
+    studioSecTexture: '表面紋理',
+    studioSecRelief: '浮雕深度與尺寸',
+    studioSecExport: '匯出可列印 3D 檔',
+    studioScaleLabel: '紋理尺寸 (mm)',
+    studioQualityLabel: '列印精細度',
+    studioQualityDraft: '快速草稿',
+    studioQualityStd: '標準推薦',
+    studioQualityFine: '精細高模',
   },
   en: {
     heroTitle: 'Biomimetic Epiphyte Column',
@@ -79,6 +88,15 @@ const UI_COPY = {
     copiedBtn: 'LINK COPIED',
     estLabel: 'CONCEPT EST.',
     careDaysTpl: 'Soak every ~{min}–{max} days',
+    studioSecModel: 'Model & Size',
+    studioSecTexture: 'Surface Texture',
+    studioSecRelief: 'Relief & Scale',
+    studioSecExport: 'Export Printable 3D',
+    studioScaleLabel: 'Pattern Size (mm)',
+    studioQualityLabel: 'Print Detail',
+    studioQualityDraft: 'Draft',
+    studioQualityStd: 'Standard',
+    studioQualityFine: 'Fine',
   },
 };
 
@@ -327,6 +345,7 @@ export function initShowcaseApp(studioBridge) {
 
   // ── Mode Switching (Showcase <-> Studio) ─────────────────────────────────
   let studioDrawerUserToggled = false;
+  let studioAutoSyncedOnce = false;
   function setAppMode(mode) {
     appState.mode = mode === 'studio' ? 'studio' : 'showcase';
     document.body.dataset.appMode = appState.mode;
@@ -351,7 +370,7 @@ export function initShowcaseApp(studioBridge) {
     if (!isShowcase) {
       const studioMain = document.getElementById('studio-main');
       const sidebarToggle = document.getElementById('sidebar-toggle');
-      if (studioMain && !studioDrawerUserToggled && window.innerWidth <= 1000 && window.innerWidth >= 700) {
+      if (studioMain && !studioDrawerUserToggled && window.innerWidth <= 860 && window.innerWidth >= 700) {
         studioMain.classList.add('sidebar-collapsed');
         sidebarToggle?.setAttribute('aria-expanded', 'false');
       }
@@ -789,6 +808,7 @@ export function initShowcaseApp(studioBridge) {
       console.warn('Could not serialize substrate for Studio handoff:', e);
     }
 
+    studioAutoSyncedOnce = true;
     renderStudioHandoffBanner(rec);
     setAppMode('studio');
     if (studioBridge?.handoff) {
@@ -798,7 +818,7 @@ export function initShowcaseApp(studioBridge) {
         fallbackPresetName: rec.texture.fallbackPresetName,
         amplitude: rec.texture.studioAmplitude,
         scaleMm: rec.texture.studioScaleMm,
-        mappingMode: rec.texture.studioMappingMode,
+        mappingMode: 5, // Option 2 Minimal: seamless Triplanar (avoids cylindrical seam gizmo)
       });
     }
   }
@@ -843,7 +863,46 @@ export function initShowcaseApp(studioBridge) {
       document.getElementById('nav-mode-studio'),
     ].filter(Boolean);
     document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
-    document.getElementById('nav-mode-studio')?.addEventListener('click', () => setAppMode('studio'));
+    document.getElementById('nav-mode-studio')?.addEventListener('click', () => {
+      if (!studioAutoSyncedOnce && !params.has('url')) {
+        triggerStudioHandoff();
+      } else {
+        setAppMode('studio');
+      }
+    });
+    document.getElementById('stl-file-input')?.addEventListener('change', () => {
+      studioAutoSyncedOnce = true;
+    });
+
+    // Studio Option 2 Minimal: 3-level Print Export Quality presets mapped onto refine-length + max-triangles
+    const PRINT_QUALITY_PRESETS = {
+      draft: { refine: 1.4, maxTris: 350000 },
+      standard: { refine: 0.75, maxTris: 850000 },
+      fine: { refine: 0.4, maxTris: 2000000 },
+    };
+    const qualitySeg = document.getElementById('studio-quality-seg');
+    qualitySeg?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-print-quality]');
+      if (!btn) return;
+      const key = btn.dataset.printQuality;
+      const p = PRINT_QUALITY_PRESETS[key];
+      if (!p) return;
+      qualitySeg.querySelectorAll('[data-print-quality]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      const refSlider = document.getElementById('refine-length');
+      const refVal = document.getElementById('refine-length-val');
+      const triSlider = document.getElementById('max-triangles');
+      if (refSlider) {
+        refSlider.value = String(p.refine);
+        refSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (refVal) refVal.value = String(p.refine);
+      if (triSlider) {
+        triSlider.value = String(p.maxTris);
+        triSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
     modeTabs.forEach((tab, idx) => {
       tab.addEventListener('keydown', (e) => {
         if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
