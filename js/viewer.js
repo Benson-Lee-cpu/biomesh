@@ -640,6 +640,8 @@ export function initViewer(canvas) {
   }
 
   function animate() {
+    _rafId = null;
+    if (_viewerPaused) return;
     if (_turntable) _stepTurntable();
     if (_spaceMouse.index !== -1) _stepSpaceMouse();
     controls.update();
@@ -647,13 +649,39 @@ export function initViewer(canvas) {
       _needsRender = false;
       renderer.render(scene, camera);
       if (isSoftwareGl) {
-        afterDraw(() => requestAnimationFrame(animate));
+        afterDraw(() => {
+          if (!_viewerPaused && !_rafId) _rafId = requestAnimationFrame(animate);
+        });
         return;
       }
     }
-    requestAnimationFrame(animate);
+    _rafId = requestAnimationFrame(animate);
   }
-  requestAnimationFrame(animate);
+  _startViewerLoop = () => {
+    if (_viewerPaused || _rafId) return;
+    _rafId = requestAnimationFrame(animate);
+  };
+  if (!_viewerPaused) _startViewerLoop();
+}
+
+let _viewerPaused = false;
+let _rafId = null;
+let _startViewerLoop = null;
+
+/** Pause or resume Studio's WebGL animation loop when hidden behind Showcase mode. */
+export function setViewerPaused(paused) {
+  const next = !!paused;
+  if (_viewerPaused === next) return;
+  _viewerPaused = next;
+  if (_viewerPaused) {
+    if (_rafId) {
+      cancelAnimationFrame(_rafId);
+      _rafId = null;
+    }
+  } else {
+    _needsRender = true;
+    _startViewerLoop?.();
+  }
 }
 
 /** Yaw the camera (and orbit target) around the vertical axis through the model centre, so the

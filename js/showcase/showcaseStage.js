@@ -265,7 +265,7 @@ export class ShowcaseStage {
         canvas: this.canvas,
         antialias: !this.isMobile,
         alpha: false,
-        preserveDrawingBuffer: true,
+        preserveDrawingBuffer: false,
         powerPreference: 'high-performance',
       });
     } catch (err) {
@@ -330,6 +330,22 @@ export class ShowcaseStage {
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
+    // Allow natural page scrolling over the 3D stage on desktop wheel & touch vertical swipes!
+    // Users can still zoom with Ctrl/Cmd + Wheel (or two-finger pinch).
+    this.controls.enableZoom = false;
+    this.canvas.style.touchAction = 'pan-y';
+    this._onCtrlWheel = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      this.noteUserInteraction();
+      const offset = this.camera.position.clone().sub(this.controls.target);
+      const scale = e.deltaY > 0 ? 1.08 : 0.92;
+      const nextLen = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, offset.length() * scale));
+      offset.setLength(nextLen);
+      this.camera.position.copy(this.controls.target).add(offset);
+      this.controls.update();
+    };
+    this.canvas.addEventListener('wheel', this._onCtrlWheel, { passive: false });
     this.controls.target.copy(startPreset.target);
     this.controls.minDistance = 220;
     this.controls.maxDistance = 2600;
@@ -402,14 +418,27 @@ export class ShowcaseStage {
     });
     this._lastMobileDegradeMs = 0;
 
-    // ResizeObserver keeps viewport razor-sharp at any desktop/mobile split
-    this._onWindowResize = () => this.resize();
+    // Coalesced, equality-guarded ResizeObserver (avoids GPU RT reallocation thrash during scroll)
+    this._lastResizeW = 0;
+    this._lastResizeH = 0;
+    this._lastResizeDpr = 0;
+    this._stageWidth = 0;
+    this._stageHeight = 0;
+    this._surfaceAnchorVec = new THREE.Vector3();
+    this._resizeRafId = null;
+    this._onWindowResize = () => {
+      if (this._resizeRafId) return;
+      this._resizeRafId = requestAnimationFrame(() => {
+        this._resizeRafId = null;
+        this.resize();
+      });
+    };
     this._resizeObserver = new ResizeObserver(this._onWindowResize);
-    this._resizeObserver.observe(this.canvas);
     if (this.canvas.parentElement) {
       this._resizeObserver.observe(this.canvas.parentElement);
+    } else {
+      this._resizeObserver.observe(this.canvas);
     }
-    window.addEventListener('resize', this._onWindowResize);
     this.resize();
 
     // Initial scene setup
@@ -881,15 +910,24 @@ export class ShowcaseStage {
 
   resize() {
     if (!this.renderer || !this.canvas) return;
-    const cRect = this.canvas.getBoundingClientRect();
-    const pRect = this.canvas.parentElement?.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(cRect.width > 2 ? cRect.width : (pRect?.width || 0)));
-    const h = Math.max(1, Math.floor(cRect.height > 2 ? cRect.height : (pRect?.height || 0)));
+    const targetEl = this.canvas.parentElement || this.canvas;
+    const rect = targetEl.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    const dpr = this.renderer.getPixelRatio();
     if (w <= 2 || h <= 2) return;
+    this._stageWidth = w;
+    this._stageHeight = h;
+    if (w === this._lastResizeW && h === this._lastResizeH && dpr === this._lastResizeDpr) {
+      return;
+    }
+    this._lastResizeW = w;
+    this._lastResizeH = h;
+    this._lastResizeDpr = dpr;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.postProcessing?.resize(w, h, this.renderer.getPixelRatio());
+    this.postProcessing?.resize(w, h, dpr);
   }
 
   setQualityMode(mode) {
@@ -1463,18 +1501,21 @@ export class ShowcaseStage {
    * Project 3D Architectural Hotspot anchors into 2D viewport coordinates.
    */
   _emitHotspots() {
-    if (!this.canvas.parentElement) return;
-    const rect = this.canvas.parentElement.getBoundingClientRect();
+    const stageW = this._stageWidth;
+    const stageH = this._stageHeight;
+    if (!stageW || !stageH) return;
     const H = this.substrateSizeMm.y;
     const R = Math.max(this.substrateSizeMm.x, this.substrateSizeMm.z) * 0.5;
     const exp = this._currentExplode * 55;
 
-    // Project signature 01 Surface Callout anchor on the column side
+    // Project signature 01 Surface Callout anchor on the column side (zero per-frame allocations)
     if (this.cb.onSurfaceAnchor) {
-      const anchor = new THREE.Vector3(R * 0.88, H * 0.46, R * 0.28).project(this.camera);
+      const anchor = this._surfaceAnchorVec.set(R * 0.88, H * 0.46, R * 0.28).project(this.camera);
       this.cb.onSurfaceAnchor({
-        x: (anchor.x * 0.5 + 0.5) * rect.width,
-        y: (-anchor.y * 0.5 + 0.5) * rect.height,
+        x: (anchor.x * 0.5 + 0.5) * stageW,
+        y: (-anchor.y * 0.5 + 0.5) * stageH,
+        stageW,
+        stageH,
         visible: anchor.z < 1 && anchor.z > -1,
       });
     }
@@ -1493,8 +1534,8 @@ export class ShowcaseStage {
       const v = a.pos.clone().project(this.camera);
       return {
         id: a.id,
-        x: (v.x * 0.5 + 0.5) * rect.width,
-        y: (-v.y * 0.5 + 0.5) * rect.height,
+        x: (v.x * 0.5 + 0.5) * stageW,
+        y: (-v.y * 0.5 + 0.5) * stageH,
         visible: v.z < 1 && v.z > -1,
       };
     });
@@ -1857,8 +1898,12 @@ export class ShowcaseStage {
       cancelAnimationFrame(this._rafId);
       this._rafId = null;
     }
+    if (this._resizeRafId) {
+      cancelAnimationFrame(this._resizeRafId);
+      this._resizeRafId = null;
+    }
     this._resizeObserver?.disconnect();
-    if (this._onWindowResize) window.removeEventListener('resize', this._onWindowResize);
+    if (this._onCtrlWheel) this.canvas?.removeEventListener('wheel', this._onCtrlWheel);
     if (this._onContextLost) this.canvas?.removeEventListener('webglcontextlost', this._onContextLost);
     if (this._onContextRestored) this.canvas?.removeEventListener('webglcontextrestored', this._onContextRestored);
     this.controls?.dispose();

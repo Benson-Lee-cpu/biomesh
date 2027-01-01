@@ -20,7 +20,7 @@ import {
   computeEcologicalRecommendation,
 } from '../data/assetsManifest.js';
 import { getLang, setLang, onLangChange } from '../i18n.js';
-import { forceViewerResize } from '../viewer.js';
+import { forceViewerResize, setViewerPaused } from '../viewer.js';
 import { soundEngine } from './soundEngine.js';
 import { getBiomimeticTextureSet } from './proceduralAssets.js';
 import { ShowcaseStage } from './showcaseStage.js';
@@ -269,6 +269,20 @@ export function initShowcaseApp(studioBridge) {
   }
 
   const calloutEl = document.getElementById('bm-surface-callout');
+  let _lastCalloutX = -9999;
+  let _lastCalloutY = -9999;
+  let _lastCalloutVisible = null;
+  let _lastHandoffRec = null;
+  let _prevCameraStep = appState.step;
+  let _urlSyncTimer = null;
+
+  function syncUrlDebounced() {
+    if (_urlSyncTimer) clearTimeout(_urlSyncTimer);
+    _urlSyncTimer = setTimeout(() => {
+      _urlSyncTimer = null;
+      syncUrlSilently();
+    }, 250);
+  }
 
   const stage = new ShowcaseStage(canvas, {
     onLoadProgress: ({ active, pct, error }) => {
@@ -297,18 +311,26 @@ export function initShowcaseApp(studioBridge) {
       });
     },
     onSurfaceAnchor: (pt) => {
-      if (!calloutEl || !pt) return;
+      if (!calloutEl || !pt || window.innerWidth < 1024) return;
       if (!pt.visible) {
-        calloutEl.style.opacity = '0';
+        if (_lastCalloutVisible !== false) {
+          calloutEl.style.opacity = '0';
+          _lastCalloutVisible = false;
+        }
         return;
       }
-      calloutEl.style.opacity = '1';
-      // Keep callout cleanly clamped inside stage viewport
-      const vp = document.getElementById('bm-stage-viewport');
-      const maxX = Math.max(80, (vp?.clientWidth || 600) - 210);
-      const maxY = Math.max(60, (vp?.clientHeight || 400) - 64);
+      if (_lastCalloutVisible !== true) {
+        calloutEl.style.opacity = '1';
+        _lastCalloutVisible = true;
+      }
+      // Keep callout cleanly clamped inside cached stage dimensions (zero per-frame DOM reads)
+      const maxX = Math.max(80, (pt.stageW || 600) - 210);
+      const maxY = Math.max(60, (pt.stageH || 400) - 64);
       const cx = Math.max(16, Math.min(maxX, pt.x));
       const cy = Math.max(56, Math.min(maxY, pt.y - 14));
+      if (Math.abs(cx - _lastCalloutX) < 0.25 && Math.abs(cy - _lastCalloutY) < 0.25) return;
+      _lastCalloutX = cx;
+      _lastCalloutY = cy;
       calloutEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
     },
     onWebGLError: (err) => {
@@ -329,18 +351,18 @@ export function initShowcaseApp(studioBridge) {
     timeHours: appState.timeHours,
   });
 
-  // Pause 3D loop when scrolled past hero or in Studio mode (no floating PiP window!)
-  const heroSection = document.getElementById('bm-hero-stage');
+  // Pause 3D loop immediately once the 3D stage canvas itself scrolls out of view or in Studio mode
+  const stageViewportEl = document.getElementById('bm-stage-viewport') || document.getElementById('bm-hero-stage');
   let heroInViewport = true;
-  if (heroSection && 'IntersectionObserver' in window) {
+  if (stageViewportEl && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         heroInViewport = entries[0]?.isIntersecting ?? true;
         stage.setPaused(appState.mode !== 'showcase' || !heroInViewport);
       },
-      { threshold: 0.05 }
+      { threshold: 0.02 }
     );
-    io.observe(heroSection);
+    io.observe(stageViewportEl);
   }
 
   // ── Mode Switching (Showcase <-> Studio) ─────────────────────────────────
@@ -366,6 +388,7 @@ export function initShowcaseApp(studioBridge) {
     }
 
     stage.setPaused(!isShowcase || !heroInViewport);
+    setViewerPaused(isShowcase);
 
     if (!isShowcase) {
       const studioMain = document.getElementById('studio-main');
@@ -629,7 +652,10 @@ export function initShowcaseApp(studioBridge) {
 
     syncSurfaceCallout();
     syncUrlSilently();
-    stage.setCameraFocusMode(appState.step === 2 ? 'surface' : 'hero');
+    if (_prevCameraStep !== appState.step) {
+      _prevCameraStep = appState.step;
+      stage.setCameraFocusMode(appState.step === 2 ? 'surface' : 'hero');
+    }
   }
 
   // ── Below-the-Fold Research Ledger (Monospace + 1px Hairline Tables) ─────
@@ -789,6 +815,7 @@ export function initShowcaseApp(studioBridge) {
         <span class="sh-chip"><strong>位移高度：</strong>${ampStr}</span>
       `;
     if (backBtn) backBtn.textContent = isEn ? '← BACK TO SHOWCASE' : '← 返回展場';
+    _lastHandoffRec = rec;
     banner.classList.remove('hidden');
   }
 
@@ -850,6 +877,10 @@ export function initShowcaseApp(studioBridge) {
     }
     renderWizardStep();
     renderResearchLedger();
+    const banner = document.getElementById('studio-handoff-banner');
+    if (_lastHandoffRec && banner && !banner.classList.contains('hidden')) {
+      renderStudioHandoffBanner(_lastHandoffRec);
+    }
   }
 
   function wireEvents() {
@@ -862,14 +893,15 @@ export function initShowcaseApp(studioBridge) {
       document.getElementById('nav-mode-showcase'),
       document.getElementById('nav-mode-studio'),
     ].filter(Boolean);
-    document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
-    document.getElementById('nav-mode-studio')?.addEventListener('click', () => {
+    const openStudioMode = () => {
       if (!studioAutoSyncedOnce && !params.has('url')) {
         triggerStudioHandoff();
       } else {
         setAppMode('studio');
       }
-    });
+    };
+    document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
+    document.getElementById('nav-mode-studio')?.addEventListener('click', openStudioMode);
     document.getElementById('stl-file-input')?.addEventListener('change', () => {
       studioAutoSyncedOnce = true;
     });
@@ -912,7 +944,11 @@ export function initShowcaseApp(studioBridge) {
             e.key === 'End' ? modeTabs.length - 1 :
             (idx + (e.key === 'ArrowRight' ? 1 : -1) + modeTabs.length) % modeTabs.length;
           modeTabs[nextIdx].focus();
-          setAppMode(modeTabs[nextIdx].id === 'nav-mode-studio' ? 'studio' : 'showcase');
+          if (modeTabs[nextIdx].id === 'nav-mode-studio') {
+            openStudioMode();
+          } else {
+            setAppMode('showcase');
+          }
         }
       });
     });
@@ -945,11 +981,17 @@ export function initShowcaseApp(studioBridge) {
       }
     });
 
-    // Wizard step navigation (BACK / NEXT / progress bar)
+    // Wizard step navigation (BACK / NEXT / progress bar) — scroll hero cleanly back into view on mobile/tablet
+    const scrollHeroTopOnNarrow = () => {
+      if (window.innerWidth < 1024 && window.scrollY > 40) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
     document.getElementById('bm-btn-back')?.addEventListener('click', () => {
       if (appState.step > 1) {
         appState.step--;
         renderWizardStep();
+        scrollHeroTopOnNarrow();
       }
     });
     document.getElementById('bm-btn-next')?.addEventListener('click', () => {
@@ -959,11 +1001,13 @@ export function initShowcaseApp(studioBridge) {
         appState.step = 1;
       }
       renderWizardStep();
+      scrollHeroTopOnNarrow();
     });
     document.querySelectorAll('[data-goto-step]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.step = Number(btn.dataset.gotoStep) || 1;
         renderWizardStep();
+        scrollHeroTopOnNarrow();
       });
     });
 
@@ -1080,14 +1124,20 @@ export function initShowcaseApp(studioBridge) {
     });
     syncQualityButtons();
 
-    // Delegated wizard clicks & inputs
+    // Delegated wizard clicks & inputs (preserves keyboard focus across re-renders)
     const wizardBody = document.getElementById('bm-wizard-body');
+    const restoreFocus = (selector) => {
+      if (!selector) return;
+      const el = wizardBody?.querySelector(selector);
+      el?.focus({ preventScroll: true });
+    };
     wizardBody?.addEventListener('click', async (e) => {
       const plantBtn = e.target.closest('[data-plant-id]');
       if (plantBtn) {
         appState.plantId = plantBtn.dataset.plantId;
         stage.setPlant(appState.plantId);
         renderWizardStep();
+        restoreFocus(`[data-plant-id="${appState.plantId}"]`);
         return;
       }
 
@@ -1096,6 +1146,7 @@ export function initShowcaseApp(studioBridge) {
         appState.textureId = texBtn.dataset.texId;
         stage.setBiomimeticTexture(appState.textureId);
         renderWizardStep();
+        restoreFocus(`[data-tex-id="${appState.textureId}"]`);
         return;
       }
 
@@ -1105,6 +1156,7 @@ export function initShowcaseApp(studioBridge) {
         // STEP 9.3 bug fix: never overwrite user's chosen timeHours when switching scenes!
         stage.setSceneEnvironment(appState.sceneId, false);
         renderWizardStep();
+        restoreFocus(`[data-scene-id="${appState.sceneId}"]`);
         return;
       }
 
@@ -1113,6 +1165,7 @@ export function initShowcaseApp(studioBridge) {
         appState.lightId = lightBtn.dataset.lightId;
         stage.setLightProfile(appState.lightId);
         renderWizardStep();
+        restoreFocus(`[data-light-id="${appState.lightId}"]`);
         return;
       }
 
@@ -1120,14 +1173,17 @@ export function initShowcaseApp(studioBridge) {
       if (waterBtn) {
         appState.waterId = waterBtn.dataset.waterId;
         renderWizardStep();
+        restoreFocus(`[data-water-id="${appState.waterId}"]`);
         return;
       }
 
       const timePreset = e.target.closest('[data-time-preset]');
       if (timePreset) {
-        appState.timeHours = Number(timePreset.dataset.timePreset);
+        const presetVal = timePreset.dataset.timePreset;
+        appState.timeHours = Number(presetVal);
         stage.setTimeOfDay(appState.timeHours, true);
         renderWizardStep();
+        restoreFocus(`[data-time-preset="${presetVal}"]`);
         return;
       }
 
@@ -1157,7 +1213,7 @@ export function initShowcaseApp(studioBridge) {
         const disp = document.getElementById('bm-time-display');
         if (disp) disp.textContent = formatTimeClock(val);
         stage.setTimeOfDay(val);
-        syncUrlSilently();
+        syncUrlDebounced();
       }
     });
 

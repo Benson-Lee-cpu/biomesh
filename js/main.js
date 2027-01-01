@@ -1220,17 +1220,21 @@ const gallery = initTextureGallery({
 initSidebarToggle();
 initSpaceMousePanel();
 
-// The page itself never scrolls, but a mobile browser may still shift it to lift a focused input above
-// the on-screen keyboard, and overflow:hidden leaves the user no way back. Undo any such shift once the
-// keyboard closes, i.e. when the visual viewport grows again.
+// In Studio mode only (where the page itself never scrolls), a mobile browser may shift the viewport
+// to lift a focused input above the on-screen keyboard. Undo that shift ONLY in Studio mode and ONLY
+// when recovering from a genuine virtual-keyboard shrink (>100px / <85% viewport height) so iOS/iPadOS
+// Safari URL-bar collapse during Showcase scrolling NEVER snaps scrollY back to 0!
 if (window.visualViewport) {
   let vvHeight = visualViewport.height;
   visualViewport.addEventListener('resize', () => {
-    if (visualViewport.height > vvHeight) {
+    const nextH = visualViewport.height;
+    const isStudio = document.body.dataset.appMode === 'studio';
+    const wasKeyboardShrunk = vvHeight < window.innerHeight * 0.85 && (nextH - vvHeight) > 100;
+    if (isStudio && wasKeyboardShrunk) {
       document.scrollingElement?.scrollTo(0, 0);
       document.body.scrollTop = 0;
     }
-    vvHeight = visualViewport.height;
+    vvHeight = nextH;
   });
 }
 

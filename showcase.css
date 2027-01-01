@@ -77,7 +77,10 @@ body[data-app-mode="studio"] #showcase-app {
 }
 
 #showcase-app :focus-visible,
-#bm-global-nav :focus-visible {
+#bm-global-nav :focus-visible,
+#studio-main :focus-visible,
+.studio-tool-toggle:has(input:focus-visible),
+.studio-switch-label:has(input:focus-visible) .studio-switch-track {
   outline: 2px solid var(--lab-accent);
   outline-offset: 2px;
 }
@@ -263,7 +266,7 @@ body[data-app-mode="studio"] #showcase-app {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  height: calc(100vh - var(--lab-nav-h));
+  height: calc(100svh - var(--lab-nav-h));
   min-height: 620px;
   background: var(--lab-bg);
   border-bottom: 1px solid var(--lab-border);
@@ -279,12 +282,8 @@ body[data-app-mode="studio"] #showcase-app {
 }
 
 /* Subtle vector optical viewfinder corner brackets framing the 3D stage canvas only */
-body[data-app-mode="studio"] #canvas-container {
-  position: relative;
-}
-
 .bm-stage-viewport::after,
-body[data-app-mode="studio"] #canvas-container::after {
+body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   content: '';
   position: absolute;
   inset: 8px;
@@ -1660,14 +1659,12 @@ body[data-app-mode="studio"] #canvas-container::after {
     display: flex;
     flex-direction: column;
     height: auto;
-    min-height: calc(100vh - var(--lab-nav-h));
+    min-height: calc(100svh - var(--lab-nav-h));
   }
 
-  /* Fixed-height 3D stage (~39vh), never sticky, plant & column completely framed */
+  /* Stable svh 3D stage height so mobile/iPad Safari URL-bar collapse never resizes WebGL mid-scroll */
   .bm-stage-viewport {
-    height: 39vh;
-    min-height: 256px;
-    max-height: 324px;
+    height: clamp(256px, 39svh, 324px);
     border-bottom: 1px solid var(--lab-border);
     flex-shrink: 0;
   }
@@ -1689,7 +1686,7 @@ body[data-app-mode="studio"] #canvas-container::after {
   }
 
   .bm-hud-btn {
-    min-height: 38px;
+    min-height: 40px;
     padding: 0 8px;
     font-size: 10px;
     letter-spacing: 0.04em;
@@ -1709,9 +1706,30 @@ body[data-app-mode="studio"] #canvas-container::after {
     bottom: 72px;
     top: auto;
     width: auto;
-    max-height: min(64vh, 480px);
+    max-height: min(64svh, 480px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     z-index: 1300;
+  }
+
+  .bm-fx-btn {
+    min-width: 40px;
+    min-height: 36px;
+  }
+
+  .bm-quality-btn {
+    min-height: 40px;
+  }
+
+  .bm-lime-slider {
+    padding: 12px 0;
+    background-clip: content-box;
+    touch-action: pan-x;
+  }
+
+  .bm-lime-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
   }
 
   .bm-surface-callout {
@@ -1727,7 +1745,7 @@ body[data-app-mode="studio"] #canvas-container::after {
     min-width: 148px;
     font-size: 9px;
     line-height: 1.25;
-    border-radius: 8px;
+    border-radius: 2px;
   }
 
   .bm-wizard-panel {
@@ -1735,7 +1753,8 @@ body[data-app-mode="studio"] #canvas-container::after {
     height: auto;
     border-left: none;
     flex: 1;
-    padding-bottom: 72px;
+    padding-bottom: 0;
+    overflow: visible;
   }
 
   .bm-wizard-header {
@@ -1748,18 +1767,15 @@ body[data-app-mode="studio"] #canvas-container::after {
     padding: 12px 16px 16px;
   }
 
-  /* Fixed bottom BACK / NEXT bar on mobile */
+  /* Sticky (not fixed!) bottom BACK / NEXT bar: eliminates iOS Safari fixed-bar scroll lag
+     and naturally scrolls away when reading the below-the-fold Research Ledger */
   .bm-wizard-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
+    position: sticky;
     bottom: 0;
-    z-index: 900;
-    padding: 10px 16px;
+    z-index: 30;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--lab-border-strong);
-    background: rgba(26, 25, 23, 0.94);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(26, 25, 23, 0.96);
   }
 
   .bm-ledger-table,
@@ -1788,6 +1804,41 @@ body[data-app-mode="studio"] #canvas-container::after {
   .bm-td-code,
   .bm-td-title {
     width: 100%;
+  }
+}
+
+/* Tablet Portrait Showcase refinements (700px–1023px): roomier 3D stage + compact right-aligned ADV menu */
+@media (min-width: 700px) and (max-width: 1023px) {
+  .bm-stage-viewport {
+    height: clamp(320px, 44svh, 440px);
+  }
+
+  .bm-adv-menu {
+    left: auto;
+    right: 16px;
+    width: 320px;
+  }
+}
+
+/* Compact desktop/iPad-landscape height (<= 780px tall): fit all 4 plant cards with zero inner scrollbar */
+@media (min-width: 1024px) and (max-height: 780px) {
+  .bm-wizard-body {
+    padding: 10px 18px;
+    gap: 8px;
+  }
+
+  .bm-plant-list {
+    gap: 6px;
+  }
+
+  .bm-plant-card {
+    padding: 7px 12px 8px 14px;
+  }
+
+  .bm-plant-trait {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
   }
 }
 
@@ -1901,7 +1952,7 @@ body[data-app-mode="studio"] main.sidebar-collapsed #gallery-panel {
 
 body[data-app-mode="studio"] #studio-main {
   flex: 1;
-  height: calc(100vh - var(--lab-nav-h));
+  height: calc(100svh - var(--lab-nav-h));
   min-height: 0;
   background: var(--lab-bg);
 }
@@ -1921,8 +1972,8 @@ body[data-app-mode="studio"] .studio-handoff-banner {
 
 .studio-float-toolbar {
   position: absolute;
-  top: 16px;
-  right: 20px;
+  top: 14px;
+  right: 18px;
   z-index: 25;
   display: inline-flex;
   align-items: center;
@@ -1942,9 +1993,15 @@ body[data-app-mode="studio"] .studio-handoff-banner {
   box-shadow: var(--lab-shadow-float);
 }
 
-/* Push floating toolbar neatly below handoff banner when banner is visible */
-body[data-app-mode="studio"] #studio-handoff-banner:not(.hidden) ~ .studio-float-toolbar {
-  top: 60px;
+/* Position Lay-on-Face instruction bar cleanly below floating toolbar / above footer so zero collision */
+body[data-app-mode="studio"] .lay-on-face-bar {
+  top: auto;
+  bottom: 62px;
+  background: rgba(24, 22, 20, 0.92);
+  border: 1px solid var(--lab-border-strong);
+  border-radius: 2px;
+  color: var(--lab-text);
+  z-index: 22;
 }
 
 .studio-tool-btn {
@@ -2153,8 +2210,17 @@ body[data-app-mode="studio"] .model-actions-grid {
 
 body[data-app-mode="studio"] .map-actions {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 6px;
+}
+
+body[data-app-mode="studio"] .map-actions .upload-btn {
+  min-width: 0;
+  padding: 0 6px;
+  gap: 5px;
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 body[data-app-mode="studio"] .upload-btn,
@@ -2252,9 +2318,8 @@ body[data-app-mode="studio"] input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
+/* Scope 68px width strictly to slider value fields; keep Scale & Rotate inputs flexible with zero overflow */
 body[data-app-mode="studio"] input[type="number"].val {
-  width: 68px;
-  min-width: 68px;
   padding: 4px 6px;
   background: var(--lab-bg);
   border: 1px solid var(--lab-border);
@@ -2263,6 +2328,46 @@ body[data-app-mode="studio"] input[type="number"].val {
   font-family: var(--lab-font-mono);
   font-size: 11.5px;
   text-align: right;
+}
+
+body[data-app-mode="studio"] .slider-row input[type="number"].val {
+  width: 68px;
+  min-width: 68px;
+}
+
+body[data-app-mode="studio"] .scale-input-group input[type="number"].val {
+  width: 100%;
+  min-width: 0;
+}
+
+body[data-app-mode="studio"] .rotate-inputs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+
+body[data-app-mode="studio"] .rotate-input-group {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+body[data-app-mode="studio"] .rotate-input-group input[type="number"].val {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+
+body[data-app-mode="studio"] #rotate-apply-btn {
+  grid-column: 1 / span 2;
+  width: 100%;
+}
+
+body[data-app-mode="studio"] #rotate-reset-btn {
+  grid-column: 3 / span 1;
+  width: 100%;
 }
 
 body[data-app-mode="studio"] input[type="number"].val:focus {
@@ -2459,54 +2564,93 @@ body[data-app-mode="studio"] .gallery-tile.active {
   box-shadow: 0 0 0 1px var(--lab-accent);
 }
 
-/* ── Mobile / Narrow Studio Responsiveness ────────────────────────────── */
+/* ── Tablet Portrait Studio Drawer (768px–1000px): unified width + z-index above toolbar ─ */
+@media (min-width: 768px) and (max-width: 1000px) {
+  body[data-app-mode="studio"] {
+    --studio-drawer-w: min(340px, 44vw);
+  }
+
+  body[data-app-mode="studio"] #settings-panel,
+  body[data-app-mode="studio"] #gallery-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--studio-drawer-w);
+    z-index: 30;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+  }
+
+  body[data-app-mode="studio"] #sidebar-toggle {
+    position: fixed;
+    right: var(--studio-drawer-w);
+    z-index: 31;
+  }
+
+  body[data-app-mode="studio"] main.sidebar-collapsed #sidebar-toggle {
+    right: 0;
+  }
+}
+
+/* ── Mobile / Narrow Studio Responsiveness (<= 767px) ─────────────────── */
 @media (max-width: 767px) {
   body[data-app-mode="studio"] #studio-main {
     flex-direction: column;
-    height: auto;
-    min-height: calc(100vh - var(--lab-nav-h));
-    overflow-y: auto;
+    height: calc(100dvh - var(--lab-nav-h));
+    overflow: hidden;
   }
 
   body[data-app-mode="studio"] #viewport-section {
-    height: 40vh;
-    min-height: 260px;
-    max-height: 340px;
+    height: clamp(240px, 38svh, 320px);
+    min-height: 240px;
+    max-height: 320px;
     flex: none;
   }
 
   body[data-app-mode="studio"] #settings-panel,
   body[data-app-mode="studio"] #gallery-panel {
     width: 100%;
+    height: auto !important;
+    flex: 1 1 0;
+    min-height: 0;
     border-left: none;
     border-top: 1px solid var(--lab-border);
-    overflow-y: visible;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
 
   body[data-app-mode="studio"] #sidebar-toggle {
     display: none;
   }
 
-  body[data-app-mode="studio"] .studio-float-toolbar,
-  body[data-app-mode="studio"] #studio-handoff-banner:not(.hidden) ~ .studio-float-toolbar {
+  body[data-app-mode="studio"] .studio-float-toolbar {
     top: auto;
     bottom: 10px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
+    width: max-content;
     max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
     padding: 3px;
-    gap: 1px;
+    gap: 2px;
+  }
+
+  body[data-app-mode="studio"] .studio-float-toolbar .section-controls {
+    margin-left: 0;
+    padding-left: 4px;
   }
 
   body[data-app-mode="studio"] .studio-tool-btn {
-    min-width: 30px;
-    min-height: 32px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0 6px;
   }
 
   body[data-app-mode="studio"] .studio-tool-toggle {
-    min-height: 32px;
+    min-height: 34px;
     padding: 0 8px;
     font-size: 10px;
     letter-spacing: 0.03em;
@@ -2523,9 +2667,20 @@ body[data-app-mode="studio"] .gallery-tile.active {
   }
 
   body[data-app-mode="studio"] .studio-handoff-btn {
-    min-height: 28px;
+    min-height: 32px;
     padding: 0 8px;
     font-size: 10px;
+  }
+
+  body[data-app-mode="studio"] .studio-handoff-close {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on tap inside Studio inputs */
+  body[data-app-mode="studio"] input[type="number"].val,
+  body[data-app-mode="studio"] .gallery-search {
+    font-size: 16px;
   }
 
   body[data-app-mode="studio"] #viewport-footer {

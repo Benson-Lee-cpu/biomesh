@@ -277,35 +277,35 @@
         </div>
       </div>
 
-      <!-- Showcase-Matched Frosted Floating Studio Toolbar (Undo/Redo/Reset + Wireframe/Section) -->
-      <div class="studio-float-toolbar" role="toolbar" aria-label="Studio viewport actions">
-        <button id="undo-btn" class="studio-tool-btn" data-i18n-title="header.undo" title="Undo (Ctrl+Z)" disabled>
-          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-        </button>
-        <button id="redo-btn" class="studio-tool-btn" data-i18n-title="header.redo" title="Redo (Ctrl+Shift+Z)" disabled>
-          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
-        </button>
-        <button id="reset-settings-btn" class="studio-tool-btn" data-i18n-title="header.resetSettings" title="Reset settings">
-          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>
-        </button>
-        <span class="studio-tool-sep" aria-hidden="true"></span>
-        <label class="studio-tool-toggle">
-          <input type="checkbox" id="wireframe-toggle" />
-          <span data-i18n="ui.wireframe">Wireframe</span>
-        </label>
-        <label class="studio-tool-toggle" data-i18n-title="ui.sectionTitle" title="Cut the model open to inspect inner surfaces">
-          <input type="checkbox" id="section-toggle" />
-          <span data-i18n="ui.section">Section</span>
-        </label>
-        <div id="section-controls" class="section-controls hidden" role="group" data-i18n-aria-label="ui.sectionControls" aria-label="Section plane">
-          <button type="button" class="section-btn" data-section-axis="x" title="X">X</button>
-          <button type="button" class="section-btn" data-section-axis="y" title="Y">Y</button>
-          <button type="button" class="section-btn" data-section-axis="z" title="Z">Z</button>
-          <button type="button" class="section-btn" id="section-flip" data-i18n="ui.sectionFlip">Flip</button>
-        </div>
-        <input type="checkbox" id="projection-toggle" hidden />
-      </div>
       <div id="drop-zone" class="drop-zone">
+        <!-- Showcase-Matched Vector Floating Studio Toolbar (Inside #drop-zone so it never collides with banner) -->
+        <div class="studio-float-toolbar" role="toolbar" aria-label="Studio viewport actions">
+          <button id="undo-btn" class="studio-tool-btn" data-i18n-title="header.undo" title="Undo (Ctrl+Z)" disabled>
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+          </button>
+          <button id="redo-btn" class="studio-tool-btn" data-i18n-title="header.redo" title="Redo (Ctrl+Shift+Z)" disabled>
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+          </button>
+          <button id="reset-settings-btn" class="studio-tool-btn" data-i18n-title="header.resetSettings" title="Reset settings">
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>
+          </button>
+          <span class="studio-tool-sep" aria-hidden="true"></span>
+          <label class="studio-tool-toggle">
+            <input type="checkbox" id="wireframe-toggle" />
+            <span data-i18n="ui.wireframe">Wireframe</span>
+          </label>
+          <label class="studio-tool-toggle" data-i18n-title="ui.sectionTitle" title="Cut the model open to inspect inner surfaces">
+            <input type="checkbox" id="section-toggle" />
+            <span data-i18n="ui.section">Section</span>
+          </label>
+          <div id="section-controls" class="section-controls hidden" role="group" data-i18n-aria-label="ui.sectionControls" aria-label="Section plane">
+            <button type="button" class="section-btn" data-section-axis="x" title="X">X</button>
+            <button type="button" class="section-btn" data-section-axis="y" title="Y">Y</button>
+            <button type="button" class="section-btn" data-section-axis="z" title="Z">Z</button>
+            <button type="button" class="section-btn" id="section-flip" data-i18n="ui.sectionFlip">Flip</button>
+          </div>
+          <input type="checkbox" id="projection-toggle" hidden />
+        </div>
         <div id="drop-hint" class="drop-hint">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#555" stroke-width="1.2" stroke-linejoin="round"/>
