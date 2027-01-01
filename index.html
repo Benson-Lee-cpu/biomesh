@@ -77,13 +77,25 @@
           <span class="bm-mono-tag muted bm-gesture-hint" data-bm-copy="gestureHint">DRAG TO ROTATE</span>
         </div>
 
-        <!-- Corner Square Simulation & Utility Buttons -->
-        <div class="bm-hud-top-right">
-          <button type="button" id="bm-water-sim-btn" class="bm-hud-btn" data-bm-copy="waterBtn">WATER</button>
-          <button type="button" id="bm-vent-sim-btn" class="bm-hud-btn" aria-pressed="false" data-bm-copy="ventBtn">AIRFLOW</button>
-          <button type="button" id="bm-snapshot-btn" class="bm-hud-btn" data-bm-copy="snapshotBtn">EXPORT PNG</button>
+        <!-- Unified Frosted Floating Stage Toolbar (1.5px stroke icons + quiet text) -->
+        <div class="bm-hud-top-right" role="toolbar" aria-label="Stage simulation and view tools">
+          <button type="button" id="bm-water-sim-btn" class="bm-hud-btn">
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span data-bm-copy="waterBtn">WATER</span>
+          </button>
+          <button type="button" id="bm-vent-sim-btn" class="bm-hud-btn" aria-pressed="false">
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+            <span data-bm-copy="ventBtn">AIRFLOW</span>
+          </button>
+          <button type="button" id="bm-snapshot-btn" class="bm-hud-btn">
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span data-bm-copy="snapshotBtn">EXPORT PNG</span>
+          </button>
           <div class="bm-adv-wrap">
-            <button type="button" id="bm-adv-toggle" class="bm-hud-btn" aria-expanded="false" aria-haspopup="true" aria-controls="bm-adv-menu" data-bm-copy="advBtn">ADV</button>
+            <button type="button" id="bm-adv-toggle" class="bm-hud-btn" aria-expanded="false" aria-haspopup="true" aria-controls="bm-adv-menu">
+              <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span data-bm-copy="advBtn">ADV</span>
+            </button>
             <div id="bm-adv-menu" class="bm-adv-menu hidden" role="menu" aria-label="Advanced view controls">
               <button type="button" id="bm-hotspots-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="hotspotsBtn">內部結構標註</button>
               <button type="button" id="bm-scale-prop-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="scalePropBtn">比例尺參考物</button>

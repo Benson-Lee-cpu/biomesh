@@ -914,10 +914,10 @@ export class ShowcaseStage {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
-      color: new THREE.Color('#B4FF39'),
-      size: 4.2,
+      color: new THREE.Color('#CDDAB8'),
+      size: 3.4,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.42,
       depthWrite: false,
       sizeAttenuation: true,
     });
