@@ -394,6 +394,48 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   opacity: 0.45;
 }
 
+/* Bottom-Right Vector Anchor to Below-the-Fold Research Archive (Desktop >= 1024px) */
+.bm-scroll-cue-btn {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 12px;
+  background-color: rgba(21, 20, 18, 0.76);
+  background-image: var(--lab-vec-tl), var(--lab-vec-tr), var(--lab-vec-bl), var(--lab-vec-br);
+  background-position: top left, top right, bottom left, bottom right;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--lab-border-strong);
+  border-radius: 2px;
+  box-shadow: var(--lab-shadow-float);
+  color: rgba(239, 234, 224, 0.86);
+  font-family: var(--lab-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 160ms var(--lab-ease), border-color 160ms var(--lab-ease), color 160ms var(--lab-ease);
+}
+
+.bm-scroll-cue-btn:hover {
+  background-color: var(--lab-raised);
+  border-color: var(--lab-accent);
+  color: var(--lab-text);
+}
+
+.bm-scroll-cue-btn .bm-hud-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--lab-accent);
+}
+
 /* Crisp Vector Floating Stage Toolbar (Top-Right on Desktop) */
 .bm-hud-top-right {
   position: absolute;
@@ -936,6 +978,10 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   background: var(--lab-accent);
 }
 
+.bm-prog-seg.completed .bm-mono-tag {
+  color: var(--lab-secondary);
+}
+
 .bm-prog-seg.active .bm-mono-tag {
   color: var(--lab-text);
 }
@@ -1131,6 +1177,48 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
 }
 
 /* ── STEP 02: SURFACE 2×2 GRID (Real Micro-Relief Thumbnails) ──────────── */
+.bm-step-note-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bm-apply-rec-btn {
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgba(143, 169, 126, 0.55);
+  border-radius: 2px;
+  background: var(--lab-accent-soft);
+  color: #DCE9D2;
+  font-family: var(--lab-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms var(--lab-ease), border-color 150ms var(--lab-ease);
+}
+
+.bm-apply-rec-btn:hover {
+  background: rgba(143, 169, 126, 0.26);
+  border-color: var(--lab-accent);
+}
+
+.bm-rec-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 2px 7px;
+  border: 1px solid rgba(143, 169, 126, 0.72);
+  border-radius: 2px;
+  background: rgba(21, 24, 19, 0.88);
+  color: #DCE9D2;
+  font-family: var(--lab-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  pointer-events: none;
+}
 .bm-step-note {
   margin: 0;
   padding: 10px 14px;
@@ -1377,7 +1465,58 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   font-weight: 600;
 }
 
-/* ── STEP 04: ATELIER RECIPE CARD (Crisp Vector Frame) ──────────────────── */
+.bm-water-live-note {
+  font-family: var(--lab-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lab-accent);
+}
+
+.bm-inline-sim-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.bm-inline-sim-btn {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--lab-border-strong);
+  border-radius: 2px;
+  background: var(--lab-bg);
+  color: var(--lab-secondary);
+  font-family: var(--lab-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms var(--lab-ease), border-color 150ms var(--lab-ease), color 150ms var(--lab-ease);
+}
+
+.bm-inline-sim-btn:hover {
+  background: var(--lab-raised);
+  color: var(--lab-text);
+  border-color: var(--lab-accent);
+}
+
+.bm-inline-sim-btn.active {
+  background: var(--lab-accent-soft);
+  border-color: rgba(143, 169, 126, 0.65);
+  color: #E2EED8;
+}
+
+.bm-inline-sim-btn .bm-hud-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--lab-accent);
+}
+
+/* ── STEP 04: ATELIER RECIPE CARD (Crisp Vector Frame + 1-Click Row Edit) ── */
 .bm-recipe-card {
   border: 1px solid var(--lab-border-strong);
   border-radius: 2px;
@@ -1387,6 +1526,7 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   background-repeat: no-repeat;
   background-origin: border-box;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .bm-recipe-head {
@@ -1404,24 +1544,77 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
 
 .bm-recipe-row {
   display: grid;
-  grid-template-columns: 84px 1fr;
-  gap: 12px;
-  padding: 10px 16px;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
   border-bottom: 1px solid var(--lab-border);
-  align-items: baseline;
+  align-items: center;
+  width: 100%;
+  background: transparent;
+  text-align: left;
 }
 
-.bm-recipe-row dt {
-  color: var(--lab-muted);
+.bm-recipe-edit-row {
+  cursor: pointer;
+  transition: background-color 150ms var(--lab-ease);
 }
 
-.bm-recipe-row dd {
-  margin: 0;
+.bm-recipe-edit-row:hover {
+  background: rgba(239, 234, 224, 0.04);
+}
+
+.bm-recipe-val {
   color: var(--lab-text);
-  font-size: 15px;
+  font-family: var(--lab-font-sans);
+  font-size: 14.5px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.bm-recipe-edit-tag {
+  font-family: var(--lab-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--lab-muted);
+  padding: 2px 6px;
+  border: 1px solid var(--lab-border);
+  border-radius: 2px;
+  transition: color 150ms var(--lab-ease), border-color 150ms var(--lab-ease), background-color 150ms var(--lab-ease);
+}
+
+.bm-recipe-edit-row:hover .bm-recipe-edit-tag {
+  color: #DCE9D2;
+  border-color: rgba(143, 169, 126, 0.6);
+  background: var(--lab-accent-soft);
+}
+
+/* Shown on mobile/tablet (< 1024px) where the stage corner anchor is hidden */
+.bm-inline-ledger-jump {
+  display: none;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--lab-border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--lab-secondary);
+  font-family: var(--lab-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 150ms var(--lab-ease), color 150ms var(--lab-ease), background-color 150ms var(--lab-ease);
+}
+
+.bm-inline-ledger-jump:hover {
+  border-color: var(--lab-border-strong);
+  background: var(--lab-surface-solid);
+  color: var(--lab-text);
 }
 
 .bm-latin-inline {
@@ -1461,6 +1654,7 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   background-repeat: no-repeat;
   background-origin: border-box;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .bm-metrics-head {
@@ -1653,6 +1847,19 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
   cursor: pointer;
 }
 
+.studio-handoff-resync {
+  border-color: rgba(143, 169, 126, 0.68);
+  background: var(--lab-accent-soft);
+  color: #E2EED8;
+  font-family: var(--lab-font-sans);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.studio-handoff-resync.hidden {
+  display: none;
+}
+
 .studio-handoff-close {
   border: none;
   background: transparent;
@@ -1726,8 +1933,13 @@ body[data-app-mode="studio"] #drop-zone:not(.drag-over)::after {
     flex-shrink: 0;
   }
 
-  .bm-hud-top-left {
+  .bm-hud-top-left,
+  .bm-scroll-cue-btn {
     display: none;
+  }
+
+  .bm-inline-ledger-jump {
+    display: inline-flex;
   }
 
   /* Centered frosted toolbar along bottom of 3D stage on mobile (avoids top framed print & lamp) */
@@ -2550,6 +2762,23 @@ body[data-app-mode="studio"] input[type="number"].val:focus {
   gap: 8px;
 }
 
+.studio-bake-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--lab-secondary);
+}
+
+.studio-bake-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--lab-accent);
+  flex-shrink: 0;
+}
+
 body[data-app-mode="studio"] .export-buttons {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
@@ -2785,7 +3014,20 @@ body[data-app-mode="studio"] .gallery-tile.active {
     font-size: 10px;
   }
 
-  body[data-app-mode="studio"] .studio-handoff-close {
+  body[data-app-mode="studio"] .studio-handoff-resync {
+  border-color: rgba(143, 169, 126, 0.68);
+  background: var(--lab-accent-soft);
+  color: #E2EED8;
+  font-family: var(--lab-font-sans);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.studio-handoff-resync.hidden {
+  display: none;
+}
+
+.studio-handoff-close {
     min-width: 34px;
     min-height: 34px;
   }

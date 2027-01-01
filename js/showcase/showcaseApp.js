@@ -84,6 +84,14 @@ const UI_COPY = {
     studioQualityDraft: '快速草稿',
     studioQualityStd: '標準推薦',
     studioQualityFine: '精細高模',
+    recBadge: '推薦搭配',
+    applyRecTpl: '套用推薦：{name}',
+    simWaterInline: '預覽澆水導流',
+    simVentInline: '預覽煙囪排濕',
+    scrollLedgerBtn: '研究與設計脈絡 01–04',
+    editRowBadge: '變更',
+    handoffResyncBtn: '展場配方已變更 → 同步最新設定',
+    studioBakeNote: '匯出時自動細分並烘焙真實 3D 浮雕網格',
   },
   en: {
     pageTitle: 'BIO MESH × BUMPMESH — Biomimetic Epiphyte Showcase',
@@ -134,6 +142,14 @@ const UI_COPY = {
     studioQualityDraft: 'Draft',
     studioQualityStd: 'Standard',
     studioQualityFine: 'Fine',
+    recBadge: 'RECOMMENDED',
+    applyRecTpl: 'Apply recommended: {name}',
+    simWaterInline: 'Simulate Watering',
+    simVentInline: 'Simulate Airflow',
+    scrollLedgerBtn: 'RESEARCH ARCHIVE 01–04',
+    editRowBadge: 'EDIT',
+    handoffResyncBtn: 'Showcase changed → Sync latest',
+    studioBakeNote: 'Auto-subdivides & bakes real 3D relief on export',
   },
   ja: {
     pageTitle: 'BIO MESH × BUMPMESH — 着生植物バイオミメティック展示',
@@ -184,6 +200,14 @@ const UI_COPY = {
     studioQualityDraft: 'ドラフト',
     studioQualityStd: '標準推奨',
     studioQualityFine: '高精細',
+    recBadge: '推奨ペア',
+    applyRecTpl: '推奨を適用：{name}',
+    simWaterInline: '灌水導流プレビュー',
+    simVentInline: '煙突通気プレビュー',
+    scrollLedgerBtn: '研究・設計アーカイブ 01–04',
+    editRowBadge: '変更',
+    handoffResyncBtn: '展示構成が変更 → 最新を同期',
+    studioBakeNote: '出力時に自動で細分化・実体3D凹凸を焼き込み',
   },
   ko: {
     pageTitle: 'BIO MESH × BUMPMESH — 생체모방 착생식물 인터랙티브 전시',
@@ -234,6 +258,14 @@ const UI_COPY = {
     studioQualityDraft: '빠른 초안',
     studioQualityStd: '표준 권장',
     studioQualityFine: '고정밀',
+    recBadge: '추천 조합',
+    applyRecTpl: '추천 적용: {name}',
+    simWaterInline: '관수 흐름 미리보기',
+    simVentInline: '굴뚝 통기 미리보기',
+    scrollLedgerBtn: '연구·설계 아카이브 01–04',
+    editRowBadge: '변경',
+    handoffResyncBtn: '전시 구성 변경됨 → 최신 동기화',
+    studioBakeNote: '내보내기 시 자동 세분화 및 실제 3D 부조 베이킹',
   },
 };
 
@@ -510,6 +542,15 @@ export function initShowcaseApp(studioBridge) {
   if (!MODELS_MANIFEST.some((m) => m.id === appState.modelId)) appState.modelId = 'mono-ed';
   if (!BIOMIMETIC_TEXTURES.some((t) => t.id === appState.textureId)) appState.textureId = 'camphor';
 
+  // UX #1: Align initial texture with active plant's ecological recommendation unless URL explicitly chose `tex`
+  let userLockedTexture = params.has('tex');
+  if (!userLockedTexture) {
+    const initPlant = PLANTS_MANIFEST.find((p) => p.id === appState.plantId);
+    if (initPlant?.recommendedTexture) {
+      appState.textureId = initPlant.recommendedTexture;
+    }
+  }
+
   const curLangKey = () => {
     const g = getLang();
     return SUPPORTED_LANGS.includes(g) ? g : 'zh-TW';
@@ -643,9 +684,20 @@ export function initShowcaseApp(studioBridge) {
     io.observe(stageViewportEl);
   }
 
-  // ── Mode Switching (Showcase <-> Studio) ─────────────────────────────────
+  // ── Mode Switching & Smart Showcase <-> Studio Sync ──────────────────────
   let studioDrawerUserToggled = false;
   let studioAutoSyncedOnce = false;
+  let lastSyncedSignature = null;
+  let studioUserModified = false;
+  let studioPendingResync = false;
+  const getShowcaseSig = () => `${appState.plantId}|${appState.modelId}|${appState.textureId}`;
+
+  function syncResyncButtonUI() {
+    const resyncBtn = document.getElementById('studio-handoff-resync');
+    if (!resyncBtn) return;
+    resyncBtn.textContent = C('handoffResyncBtn');
+    resyncBtn.classList.toggle('hidden', !studioPendingResync);
+  }
   function setAppMode(mode) {
     appState.mode = mode === 'studio' ? 'studio' : 'showcase';
     document.body.dataset.appMode = appState.mode;
@@ -782,15 +834,28 @@ export function initShowcaseApp(studioBridge) {
         </div>
       `;
     } else if (appState.step === 2) {
+      const curPlant = PLANTS_MANIFEST.find((p) => p.id === appState.plantId) || PLANTS_MANIFEST[0];
+      const recTexId = curPlant.recommendedTexture;
+      const recTex = BIOMIMETIC_TEXTURES.find((t) => t.id === recTexId);
+      const showApplyRec = recTex && appState.textureId !== recTexId;
       body.innerHTML = `
-        <p class="bm-step-note">${C('singleMatNote')}</p>
+        <div class="bm-step-note-wrap">
+          <p class="bm-step-note">${C('singleMatNote')}</p>
+          ${
+            showApplyRec
+              ? `<button type="button" class="bm-apply-rec-btn" data-apply-rec-tex="${recTexId}">${C('applyRecTpl').replace('{name}', L(recTex.name))}</button>`
+              : ''
+          }
+        </div>
         <div class="bm-surface-grid" role="radiogroup" aria-label="${C('step2Heading')}">
           ${BIOMIMETIC_TEXTURES.map((t) => {
             const active = t.id === appState.textureId;
+            const isRec = t.id === recTexId;
             return `
               <button type="button" class="bm-surface-card ${active ? 'active' : ''}" data-tex-id="${t.id}" role="radio" aria-checked="${active}">
                 <div class="bm-tex-thumb-wrap">
                   <canvas data-tex-thumb="${t.id}" width="160" height="100"></canvas>
+                  ${isRec ? `<span class="bm-rec-badge">${C('recBadge')}</span>` : ''}
                   <span class="bm-check-sq" aria-hidden="true"></span>
                 </div>
                 <div class="bm-surface-meta">
@@ -806,6 +871,17 @@ export function initShowcaseApp(studioBridge) {
       paintTextureThumbnails();
     } else if (appState.step === 3) {
       const timePct = ((appState.timeHours / 24) * 100).toFixed(1);
+      const liveRec = computeEcologicalRecommendation({
+        plantId: appState.plantId,
+        lightId: appState.lightId,
+        waterId: appState.waterId,
+        modelId: appState.modelId,
+        textureId: appState.textureId,
+      });
+      const liveCareStr = C('careDaysTpl')
+        .replace('{min}', liveRec.metrics.estDaysMin)
+        .replace('{max}', liveRec.metrics.estDaysMax);
+      const ventActive = !!stage.state.ventilation;
       body.innerHTML = `
         <div class="bm-scene-grid" role="radiogroup" aria-label="${C('step3Heading')}">
           ${SCENES_MANIFEST.map((s) => {
@@ -847,17 +923,30 @@ export function initShowcaseApp(studioBridge) {
         </div>
 
         <div class="bm-control-block">
-          <span class="bm-mono-tag">WATER</span>
+          <div class="bm-control-head">
+            <span class="bm-mono-tag">WATER</span>
+            <span class="bm-water-live-note">${liveCareStr}</span>
+          </div>
           <div class="bm-seg-row" role="radiogroup" aria-label="Watering rhythm">
             ${WATER_HABIT_OPTIONS.map((w) => {
               const active = w.id === appState.waterId;
               return `<button type="button" class="bm-seg-btn ${active ? 'active' : ''}" data-water-id="${w.id}" role="radio" aria-checked="${active}">${L(WATER_SHORT[w.id] || w.name)}</button>`;
             }).join('')}
           </div>
+          <div class="bm-inline-sim-row">
+            <button type="button" class="bm-inline-sim-btn" data-step-sim="water">
+              <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span>${C('simWaterInline')}</span>
+            </button>
+            <button type="button" class="bm-inline-sim-btn ${ventActive ? 'active' : ''}" data-step-sim="airflow" aria-pressed="${ventActive}">
+              <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+              <span>${C('simVentInline')}</span>
+            </button>
+          </div>
         </div>
       `;
     } else {
-      // Step 4: RECIPE — Laboratory Specimen Label Card
+      // Step 4: RECIPE — Laboratory Specimen Label Card (with 1-click row editing)
       const rec = computeEcologicalRecommendation({
         plantId: appState.plantId,
         lightId: appState.lightId,
@@ -870,6 +959,7 @@ export function initShowcaseApp(studioBridge) {
       const careStr = C('careDaysTpl')
         .replace('{min}', rec.metrics.estDaysMin)
         .replace('{max}', rec.metrics.estDaysMax);
+      const editLabel = C('editRowBadge');
 
       body.innerHTML = `
         <div class="bm-recipe-card">
@@ -877,24 +967,28 @@ export function initShowcaseApp(studioBridge) {
             <span class="bm-mono-tag accent">${specId}</span>
             <span class="bm-mono-tag muted">${today}</span>
           </div>
-          <dl class="bm-recipe-table">
-            <div class="bm-recipe-row">
-              <dt class="bm-mono-tag">PLANT</dt>
-              <dd><strong>${L(rec.plant.name)}</strong><span class="bm-latin-inline">${rec.plant.latin}</span></dd>
-            </div>
-            <div class="bm-recipe-row">
-              <dt class="bm-mono-tag">SURFACE</dt>
-              <dd><strong>${L(rec.texture.name)}</strong><span class="bm-mono-tag muted">${TEX_CODES[rec.texture.id]}</span></dd>
-            </div>
-            <div class="bm-recipe-row">
-              <dt class="bm-mono-tag">SCENE</dt>
-              <dd>${L((SCENES_MANIFEST.find((s) => s.id === appState.sceneId) || SCENES_MANIFEST[0]).name)} · ${formatTimeClock(appState.timeHours)}</dd>
-            </div>
-            <div class="bm-recipe-row">
-              <dt class="bm-mono-tag">CARE</dt>
-              <dd>${careStr}</dd>
-            </div>
-          </dl>
+          <div class="bm-recipe-table" role="list">
+            <button type="button" class="bm-recipe-row bm-recipe-edit-row" data-edit-step="1" role="listitem">
+              <span class="bm-mono-tag">PLANT</span>
+              <span class="bm-recipe-val"><strong>${L(rec.plant.name)}</strong><span class="bm-latin-inline">${rec.plant.latin}</span></span>
+              <span class="bm-recipe-edit-tag">${editLabel}</span>
+            </button>
+            <button type="button" class="bm-recipe-row bm-recipe-edit-row" data-edit-step="2" role="listitem">
+              <span class="bm-mono-tag">SURFACE</span>
+              <span class="bm-recipe-val"><strong>${L(rec.texture.name)}</strong><span class="bm-mono-tag muted">${TEX_CODES[rec.texture.id]}</span></span>
+              <span class="bm-recipe-edit-tag">${editLabel}</span>
+            </button>
+            <button type="button" class="bm-recipe-row bm-recipe-edit-row" data-edit-step="3" role="listitem">
+              <span class="bm-mono-tag">SCENE</span>
+              <span class="bm-recipe-val">${L((SCENES_MANIFEST.find((s) => s.id === appState.sceneId) || SCENES_MANIFEST[0]).name)} · ${formatTimeClock(appState.timeHours)}</span>
+              <span class="bm-recipe-edit-tag">${editLabel}</span>
+            </button>
+            <button type="button" class="bm-recipe-row bm-recipe-edit-row" data-edit-step="3" role="listitem">
+              <span class="bm-mono-tag">CARE</span>
+              <span class="bm-recipe-val">${careStr}</span>
+              <span class="bm-recipe-edit-tag">${editLabel}</span>
+            </button>
+          </div>
           <div class="bm-recipe-barcode-row">
             ${renderSvgBarcode(specId + appState.plantId + appState.textureId)}
             <span class="bm-mono-tag muted">${copy.singleSpecimenBadge}</span>
@@ -926,6 +1020,11 @@ export function initShowcaseApp(studioBridge) {
             </div>
           </div>
         </div>
+
+        <button type="button" class="bm-inline-ledger-jump" data-scroll-ledger="1">
+          <span>${C('scrollLedgerBtn')}</span>
+          <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </button>
       `;
     }
 
@@ -1105,7 +1204,10 @@ export function initShowcaseApp(studioBridge) {
     }
 
     studioAutoSyncedOnce = true;
+    lastSyncedSignature = getShowcaseSig();
+    studioPendingResync = false;
     renderStudioHandoffBanner(rec);
+    syncResyncButtonUI();
     setAppMode('studio');
     if (studioBridge?.handoff) {
       await studioBridge.handoff({
@@ -1117,6 +1219,8 @@ export function initShowcaseApp(studioBridge) {
         mappingMode: 5, // Option 2 Minimal: seamless Triplanar (avoids cylindrical seam gizmo)
       });
     }
+    // Reset user-modified flag AFTER programmatic handoff events settle
+    studioUserModified = false;
   }
 
   function renderStaticCopy() {
@@ -1156,6 +1260,7 @@ export function initShowcaseApp(studioBridge) {
     if (_lastHandoffRec && banner && !banner.classList.contains('hidden')) {
       renderStudioHandoffBanner(_lastHandoffRec);
     }
+    syncResyncButtonUI();
   }
 
   function wireEvents() {
@@ -1169,17 +1274,42 @@ export function initShowcaseApp(studioBridge) {
       document.getElementById('nav-mode-studio'),
     ].filter(Boolean);
     const openStudioMode = () => {
+      const sigChanged = lastSyncedSignature && getShowcaseSig() !== lastSyncedSignature;
       if (!studioAutoSyncedOnce && !params.has('url')) {
         triggerStudioHandoff();
+      } else if (sigChanged && !studioUserModified) {
+        // UX #3: Showcase config changed and user has no unsaved Studio edits -> auto-sync!
+        triggerStudioHandoff();
       } else {
+        if (sigChanged && studioUserModified) {
+          studioPendingResync = true;
+          document.getElementById('studio-handoff-banner')?.classList.remove('hidden');
+          syncResyncButtonUI();
+        }
         setAppMode('studio');
       }
     };
     document.getElementById('nav-mode-showcase')?.addEventListener('click', () => setAppMode('showcase'));
     document.getElementById('nav-mode-studio')?.addEventListener('click', openStudioMode);
+    document.getElementById('studio-handoff-resync')?.addEventListener('click', () => {
+      triggerStudioHandoff();
+    });
+    const markStudioEdited = (e) => {
+      if (e.isTrusted && appState.mode === 'studio') {
+        studioUserModified = true;
+      }
+    };
     document.getElementById('stl-file-input')?.addEventListener('change', () => {
       studioAutoSyncedOnce = true;
+      studioUserModified = true;
     });
+    document.getElementById('texture-file-input')?.addEventListener('change', () => {
+      studioUserModified = true;
+    });
+    document.getElementById('preset-grid')?.addEventListener('click', markStudioEdited);
+    document.getElementById('gallery-grid')?.addEventListener('click', markStudioEdited);
+    document.getElementById('amplitude')?.addEventListener('input', markStudioEdited);
+    document.getElementById('scale-u')?.addEventListener('input', markStudioEdited);
 
     // Studio Option 2 Minimal: 3-level Print Export Quality presets mapped onto refine-length + max-triangles
     const PRINT_QUALITY_PRESETS = {
@@ -1314,18 +1444,31 @@ export function initShowcaseApp(studioBridge) {
       });
     });
 
+    // UX #4: Smooth-scroll anchor to below-the-fold Research Ledger
+    const scrollToResearchLedger = () => {
+      document.getElementById('bm-scrolly-chapters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.getElementById('bm-scroll-ledger-btn')?.addEventListener('click', scrollToResearchLedger);
+
     // Corner 3D Simulation & Utility buttons
-    document.getElementById('bm-water-sim-btn')?.addEventListener('click', () => {
+    const runWaterSim = () => {
       stage.triggerWatering();
       soundEngine.playWaterSequence();
-    });
+    };
     const ventBtn = document.getElementById('bm-vent-sim-btn');
-    ventBtn?.addEventListener('click', () => {
+    const toggleVentSim = () => {
       const next = !stage.state.ventilation;
       stage.setVentilation(next);
-      ventBtn.classList.toggle('active', next);
-      ventBtn.setAttribute('aria-pressed', String(next));
-    });
+      ventBtn?.classList.toggle('active', next);
+      ventBtn?.setAttribute('aria-pressed', String(next));
+      const inlineVent = document.querySelector('[data-step-sim="airflow"]');
+      if (inlineVent) {
+        inlineVent.classList.toggle('active', next);
+        inlineVent.setAttribute('aria-pressed', String(next));
+      }
+    };
+    document.getElementById('bm-water-sim-btn')?.addEventListener('click', runWaterSim);
+    ventBtn?.addEventListener('click', toggleVentSim);
     document.getElementById('bm-snapshot-btn')?.addEventListener('click', () => {
       const url = stage.captureSnapshotDataURL();
       if (!url) return;
@@ -1439,17 +1582,59 @@ export function initShowcaseApp(studioBridge) {
       if (plantBtn) {
         appState.plantId = plantBtn.dataset.plantId;
         stage.setPlant(appState.plantId);
+        // UX #1: Auto-align texture to plant's ecological recommendation until user manually locks a texture
+        if (!userLockedTexture) {
+          const pickedPlant = PLANTS_MANIFEST.find((p) => p.id === appState.plantId);
+          if (pickedPlant?.recommendedTexture && pickedPlant.recommendedTexture !== appState.textureId) {
+            appState.textureId = pickedPlant.recommendedTexture;
+            stage.setBiomimeticTexture(appState.textureId);
+          }
+        }
         renderWizardStep();
         restoreFocus(`[data-plant-id="${appState.plantId}"]`);
+        return;
+      }
+
+      const applyRecBtn = e.target.closest('[data-apply-rec-tex]');
+      if (applyRecBtn) {
+        appState.textureId = applyRecBtn.dataset.applyRecTex;
+        userLockedTexture = false;
+        stage.setBiomimeticTexture(appState.textureId);
+        renderWizardStep();
+        restoreFocus(`[data-tex-id="${appState.textureId}"]`);
         return;
       }
 
       const texBtn = e.target.closest('[data-tex-id]');
       if (texBtn) {
         appState.textureId = texBtn.dataset.texId;
+        userLockedTexture = true;
         stage.setBiomimeticTexture(appState.textureId);
         renderWizardStep();
         restoreFocus(`[data-tex-id="${appState.textureId}"]`);
+        return;
+      }
+
+      const stepSimBtn = e.target.closest('[data-step-sim]');
+      if (stepSimBtn) {
+        if (stepSimBtn.dataset.stepSim === 'water') {
+          runWaterSim();
+        } else if (stepSimBtn.dataset.stepSim === 'airflow') {
+          toggleVentSim();
+        }
+        return;
+      }
+
+      const editStepBtn = e.target.closest('[data-edit-step]');
+      if (editStepBtn) {
+        appState.step = Number(editStepBtn.dataset.editStep) || 1;
+        renderWizardStep();
+        scrollHeroTopOnNarrow();
+        return;
+      }
+
+      if (e.target.closest('[data-scroll-ledger]')) {
+        scrollToResearchLedger();
         return;
       }
 
