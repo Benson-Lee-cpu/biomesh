@@ -5,7 +5,7 @@
  * Bio Mesh 3-Step Lab-HUD Showcase Orchestrator (`showcaseApp.js`)
  * ----------------------------------------------------------------
  * Direction 2: 3-Step Wizard (PLANT -> SURFACE -> SCENE -> RECIPE)
- * Aesthetic: Near-black lab (#0A0C0A) + acid-lime HUD (#B4FF39) + 1px olive rules
+ * Aesthetic: Warm Atelier Dark (#151412/#1A1917) + Botanical Sage (#8FA97E) + Warm Ivory CTA (#EFEAE0)
  * Preserves full URL state sync, Studio handoff, and zero-emoji academic honesty.
  */
 
@@ -398,7 +398,6 @@ export function initShowcaseApp(studioBridge) {
   function renderWizardStep() {
     const body = document.getElementById('bm-wizard-body');
     const counter = document.getElementById('bm-step-counter');
-    const hudStep = document.getElementById('bm-hud-step');
     const titleEl = document.getElementById('bm-step-title');
     const backBtn = document.getElementById('bm-btn-back');
     const nextBtn = document.getElementById('bm-btn-next');
@@ -407,7 +406,6 @@ export function initShowcaseApp(studioBridge) {
     const isEn = curLangKey() === 'en';
     const stepStr = appState.step <= 3 ? `STEP 0${appState.step} / 03` : 'RECIPE // READY';
     if (counter) counter.textContent = stepStr;
-    if (hudStep) hudStep.textContent = stepStr;
 
     const headings = {
       1: C('step1Heading'),
@@ -945,7 +943,12 @@ export function initShowcaseApp(studioBridge) {
       advToggle.setAttribute('aria-expanded', String(!!willOpen));
     });
     document.addEventListener('click', (e) => {
-      if (advMenu && !advMenu.classList.contains('hidden') && !e.target.closest('.bm-adv-wrap')) {
+      if (
+        advMenu &&
+        !advMenu.classList.contains('hidden') &&
+        !e.target.closest('#bm-adv-menu') &&
+        !e.target.closest('#bm-adv-toggle')
+      ) {
         closeAdv();
       }
     });
@@ -974,10 +977,16 @@ export function initShowcaseApp(studioBridge) {
     });
 
     document.getElementById('bm-cutaway-slider')?.addEventListener('input', (e) => {
-      stage.setCutaway(Number(e.target.value) / 100, 'y');
+      const val = Number(e.target.value);
+      const max = Number(e.target.max) || 92;
+      e.target.style.setProperty('--pct', `${(val / max) * 100}%`);
+      stage.setCutaway(val / 100, 'y');
     });
     document.getElementById('bm-explode-slider')?.addEventListener('input', (e) => {
-      stage.setExplode(Number(e.target.value) / 100);
+      const val = Number(e.target.value);
+      const max = Number(e.target.max) || 100;
+      e.target.style.setProperty('--pct', `${(val / max) * 100}%`);
+      stage.setExplode(val / 100);
     });
 
     const syncFxButtons = () => {

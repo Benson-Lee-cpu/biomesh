@@ -234,6 +234,7 @@ body[data-app-mode="studio"] #showcase-app {
 }
 
 #bm-hero-stage {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   height: calc(100vh - var(--lab-nav-h));
@@ -257,12 +258,7 @@ body[data-app-mode="studio"] #showcase-app {
   display: block;
 }
 
-/* Remove harsh full-width slicing green line so 3D atelier depth stays unbroken */
-.bm-stage-baseline {
-  display: none;
-}
-
-/* Subtle Frosted Bottom-Left Hint Pill (De-duplicated from right header STEP tag) */
+/* Subtle Frosted Bottom-Left Hint Pill */
 .bm-hud-top-left {
   position: absolute;
   left: 20px;
@@ -279,11 +275,6 @@ body[data-app-mode="studio"] #showcase-app {
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   pointer-events: none;
-}
-
-/* Hide redundant STEP counter on the 3D stage (already shown cleanly in right header) */
-#bm-hud-step {
-  display: none;
 }
 
 .bm-hud-top-left .bm-mono-tag {
@@ -364,16 +355,16 @@ body[data-app-mode="studio"] #showcase-app {
   opacity: 1;
 }
 
-/* Collapsible ADV Menu (Frosted Atelier Popover) */
-.bm-adv-wrap {
-  position: relative;
-}
-
+/* Collapsible ADV Menu (Direct child of #bm-hero-stage so zero overflow/transform traps) */
 .bm-adv-menu {
   position: absolute;
-  top: calc(100% + 10px);
-  right: -4px;
+  top: 70px;
+  right: 380px;
   width: 248px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 234, 224, 0.18) transparent;
   padding: 10px;
   background: rgba(26, 25, 23, 0.94);
   backdrop-filter: blur(16px);
@@ -568,11 +559,6 @@ body[data-app-mode="studio"] #showcase-app {
   font-weight: 500;
   color: var(--lab-text);
   white-space: nowrap;
-}
-
-/* Remove heavy bottom-left dark box so 3D atelier photograph breathes cleanly */
-.bm-stage-title-overlay {
-  display: none;
 }
 
 /* Solid Warm-Charcoal Loading Overlay */
@@ -840,6 +826,8 @@ body[data-app-mode="studio"] #showcase-app {
 .bm-wizard-body {
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 234, 224, 0.16) transparent;
   padding: 14px 20px;
   display: flex;
   flex-direction: column;
@@ -1183,8 +1171,8 @@ body[data-app-mode="studio"] #showcase-app {
   background: linear-gradient(
     to right,
     var(--lab-accent) 0%,
-    var(--lab-accent) var(--pct, 50%),
-    rgba(239, 234, 224, 0.14) var(--pct, 50%),
+    var(--lab-accent) var(--pct, 0%),
+    rgba(239, 234, 224, 0.14) var(--pct, 0%),
     rgba(239, 234, 224, 0.14) 100%
   );
   cursor: pointer;
@@ -1552,16 +1540,16 @@ body[data-app-mode="studio"] #showcase-app {
   }
 
   .bm-mode-btn {
-    min-height: 34px;
-    padding: 0 9px;
+    min-height: 38px;
+    padding: 0 10px;
     font-size: 10.5px;
     letter-spacing: 0.05em;
   }
 
   .bm-lang-pills button {
-    min-width: 32px;
-    min-height: 34px;
-    padding: 0 7px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0 8px;
     font-size: 10.5px;
   }
 
@@ -1585,17 +1573,20 @@ body[data-app-mode="studio"] #showcase-app {
     display: none;
   }
 
-  /* Place floating toolbar cleanly along bottom-right of 3D stage on mobile (avoids top framed print & lamp!) */
+  /* Centered frosted toolbar along bottom of 3D stage on mobile (avoids top framed print & lamp) */
   .bm-hud-top-right {
     top: auto;
     bottom: 10px;
-    right: 10px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100% - 16px);
     padding: 3px;
     border-radius: 10px;
   }
 
   .bm-hud-btn {
-    min-height: 34px;
+    min-height: 38px;
     padding: 0 8px;
     font-size: 10px;
     letter-spacing: 0.04em;
@@ -1607,11 +1598,17 @@ body[data-app-mode="studio"] #showcase-app {
     height: 13px;
   }
 
-  /* Open ADV popover upward on mobile since toolbar sits at bottom of 3D viewport */
+  /* Fixed bottom-sheet drawer for ADV on mobile so stage overflow:hidden never clips it */
   .bm-adv-menu {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
     top: auto;
-    bottom: calc(100% + 8px);
-    right: -2px;
+    width: auto;
+    max-height: min(64vh, 480px);
+    overflow-y: auto;
+    z-index: 1300;
   }
 
   .bm-surface-callout {

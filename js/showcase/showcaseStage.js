@@ -25,8 +25,6 @@ import {
 import {
   getBiomimeticTextureSet,
   getStonewareTrayMaps,
-  getContactShadowTexture,
-  getCornerAOTexture,
   getLampHaloTexture,
   createDynamicSkyCanvas,
   buildProceduralBioMesh,
@@ -45,7 +43,6 @@ import { EnvironmentManager } from './lighting/EnvironmentManager.js';
 import { ShadowController } from './lighting/ShadowController.js';
 import { DaylightController } from './lighting/DaylightController.js';
 import { MaterialManager } from './materials/MaterialManager.js';
-import { InteriorEnhancer } from './environment/InteriorEnhancer.js';
 import { RoomShell, SHELL_DIMS } from './environment/RoomShell.js';
 import { ScaleProps } from './environment/ScaleProps.js';
 import { FloorLamp } from './environment/FloorLamp.js';
@@ -212,7 +209,6 @@ export class ShowcaseStage {
       atmosphereEnabled: initialState.atmosphereEnabled ?? true,
       postFx: initialState.postFx || null,
       timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
-      phosphorGlow: false,
       ventilation: false,
       cutaway: 0,       // 0 = uncut, 0.01..0.95 = active cut
       cutAxis: 'y',     // 'y' (top-down) or 'x' (left-right)
@@ -255,7 +251,7 @@ export class ShowcaseStage {
     this.substrateSizeMm = { x: 90, y: 330, z: 90 };
     this.plantGroup = null;
     this.scalePropGroup = null;
-    this. standaloneTrayGroup = null;
+    this.standaloneTrayGroup = null;
 
     this._raycaster = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
@@ -286,7 +282,6 @@ export class ShowcaseStage {
         this.state.qualityMode = mode;
         this.shadowController?.applyPreset(preset);
         this.materialManager?.applyQualityPreset(preset);
-        this.interiorEnhancer?.applyQualityPreset(preset);
         this.postProcessing?.applyQualityPreset(preset);
         this.setTimeOfDay(this.state.timeHours);
         this.resize();
@@ -354,7 +349,6 @@ export class ShowcaseStage {
         this.renderer.capabilities.getMaxAnisotropy?.() || 4
       ),
     });
-    this.interiorEnhancer = new InteriorEnhancer();
 
     this.envManager = new EnvironmentManager({
       renderer: this.renderer,
@@ -428,8 +422,6 @@ export class ShowcaseStage {
 
   _buildEnvironment() {
     this.envGroup = new THREE.Group();
-    this.nordicRoomGroup = null;
-    this.nordicMats = {};
     this._skyCanvas = createDynamicSkyCanvas();
 
     // STEP 1–4: Architectural Room Shell (600×500×320 cm, cross-mullion window, contact AO, full PBR maps)
@@ -499,87 +491,18 @@ export class ShowcaseStage {
       new THREE.TorusGeometry(73.2, 1.15, 12, 56).rotateX(Math.PI / 2),
       new THREE.MeshStandardMaterial({
         color: new THREE.Color('#3B3E3D'),
-        emissive: new THREE.Color('#B4FF39'),
+        emissive: new THREE.Color('#8FA97E'),
         emissiveIntensity: 0,
         roughness: 0.44,
         metalness: 0.12,
       })
     );
     rim.position.y = 14.8;
-    rim.userData.isPhosphorAccent = true;
     this.standaloneTrayGroup.add(rim);
     this.standaloneTrayGroup.visible = false;
     this.envGroup.add(this.standaloneTrayGroup);
 
     this.scene.add(this.envGroup);
-  }
-
-  _buildContactAOAndSeams() {
-    const contactTex = getContactShadowTexture();
-    const cornerTex = getCornerAOTexture();
-
-    const addContactDisc = (x, z, radius, opacity = 0.72, y = 0.45) => {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          map: contactTex,
-          transparent: true,
-          opacity,
-          depthWrite: false,
-        })
-      );
-      m.position.set(x, y, z);
-      m.renderOrder = 2;
-      this.envGroup.add(m);
-      return m;
-    };
-
-    // Dual-layer contact shadow directly under Bio Mesh / Stoneware Tray (tight dark rim + wide soft bounce)
-    this._heroContactInner = addContactDisc(0, 0, 86, 0.82, 0.65);
-    this._heroContactOuter = addContactDisc(0, 0, 142, 0.34, 0.50);
-
-    // Contact AO under repositioned Table Lamp (-440, -55)
-    addContactDisc(-440, -55, 68, 0.76, 0.58);
-    addContactDisc(-440, -55, 112, 0.28, 0.45);
-
-    // Contact AO under Brushed Brass Plant Mister (+268, -92)
-    addContactDisc(268, -92, 48, 0.68, 0.56);
-    // Contact AO under Cork Coaster (+215, +118) & Design Book (+340, +105)
-    addContactDisc(215, 118, 56, 0.56, 0.52);
-    const bookAO = addContactDisc(340, 105, 102, 0.42, 0.48);
-    bookAO.scale.set(0.95, 1.24, 1);
-    bookAO.rotation.y = 0.14;
-
-    // Contact AO under new Blender Scandinavian desktop props (amber carafe, sketchbook, shears, river pebbles)
-    addContactDisc(-238, -172, 54, 0.52, 0.50);
-    const sketchAO = addContactDisc(-248, 165, 106, 0.36, 0.48);
-    sketchAO.scale.set(0.86, 1.15, 1);
-    sketchAO.rotation.y = -0.26;
-    addContactDisc(-128, 142, 46, 0.32, 0.48);
-    addContactDisc(-130, -64, 42, 0.42, 0.48);
-
-    // Subtle architectural Corner AO strips (back wall–desk seam & left–back wall vertical corner)
-    const wallSeam = new THREE.Mesh(
-      new THREE.PlaneGeometry(1800, 96),
-      new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.48, depthWrite: false })
-    );
-    wallSeam.position.set(0, 48, -356);
-    this.envGroup.add(wallSeam);
-
-    const deskBackSeam = new THREE.Mesh(
-      new THREE.PlaneGeometry(1560, 88).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    deskBackSeam.position.set(0, 0.72, -316);
-    this.envGroup.add(deskBackSeam);
-
-    // Upright vertical corner AO strip running down the left wall / back wall intersection
-    const leftCorner = new THREE.Mesh(
-      new THREE.PlaneGeometry(120, 1500),
-      new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    leftCorner.position.set(-860, 220, -355);
-    this.envGroup.add(leftCorner);
   }
 
   _buildLighting() {
@@ -619,12 +542,7 @@ export class ShowcaseStage {
     this.rimLight.position.set(700, 620, -680);
     this.scene.add(this.rimLight);
 
-    // 6. Low-LUX Phosphorescent Nightlight Point Light
-    this.phosphorLight = new THREE.PointLight(0xb4ff39, 0, 260, 1);
-    this.phosphorLight.position.set(0, 44, 24);
-    this.scene.add(this.phosphorLight);
-
-    // 7. Dedicated Full-Spectrum Horticultural Grow Light (active when lightId === 'growlight')
+    // 6. Dedicated Full-Spectrum Horticultural Grow Light (active when lightId === 'growlight')
     this.growSpotLight = new THREE.SpotLight(0xffe0f2, 0, 1250, Math.PI * 0.28, 0.72, 1);
     this.growSpotLight.position.set(18, 560, 72);
     this.growSpotLight.target.position.set(0, 150, 0);
@@ -1374,7 +1292,6 @@ export class ShowcaseStage {
       hours: h,
       sceneId: this.state.sceneId,
       lightId: this.state.lightId,
-      nordicMats: this.nordicMats,
       baseShadowRadius: this.qualityController?.getPreset()?.shadowRadius ?? 3.0,
       forceSky,
     });
@@ -1401,10 +1318,6 @@ export class ShowcaseStage {
       sunLight: this.sunLight,
       dpr: this.renderer?.getPixelRatio?.() || 1,
     });
-  }
-
-  setPhosphorGlow(enabled) {
-    this.state.phosphorGlow = !!enabled;
   }
 
   triggerWatering() {
@@ -1735,24 +1648,7 @@ export class ShowcaseStage {
         this._heroContactOuter.material.opacity = 0.36 * aoFade;
       }
 
-      // 3. Phosphorescent Nightlight Glow Accent (gentle natural breathing / low-LUX warm amber-aqua)
-      const wantGlow = this.state.phosphorGlow;
-      const pulse = 0.75 + 0.25 * Math.sin(elapsed * 1.25);
-      const glowTarget = wantGlow ? 1.25 * pulse : 0;
-      this.phosphorLight.intensity += ( (wantGlow ? 95 * pulse : 0) - this.phosphorLight.intensity ) * Math.min(1, dt * 5);
-
-      const updateGlowRings = (grp) => {
-        if (!grp) return;
-        grp.traverse((c) => {
-          if (c.userData?.isPhosphorAccent && c.material) {
-            c.material.emissiveIntensity += (glowTarget - c.material.emissiveIntensity) * Math.min(1, dt * 6);
-          }
-        });
-      };
-      updateGlowRings(this.substrateGroup);
-      updateGlowRings(this.standaloneTrayGroup);
-
-      // 4. Watering Droplet Cascade, Fine Mist Plume, Leaf Wetness Sheen & §10 Wet Desk Puddle Reflection
+      // 3. Watering Droplet Cascade, Fine Mist Plume, Leaf Wetness Sheen & §10 Wet Desk Puddle Reflection
       if (this._wateringTimer > 0) {
         this._wateringTimer -= dt;
         this._wetness = Math.min(1, this._wetness + dt * 0.85);
@@ -1975,7 +1871,6 @@ export class ShowcaseStage {
     this.floorLamp?.dispose();
     this.scaleProps?.dispose();
     this.roomShell?.dispose();
-    this.interiorEnhancer?.dispose();
     this.materialManager?.dispose();
     this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);

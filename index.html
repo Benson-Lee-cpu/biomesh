@@ -70,9 +70,8 @@
     <section id="bm-hero-stage">
       <!-- Center/Left: Full-Bleed 3D Specimen Stage -->
       <div id="bm-stage-viewport" class="bm-stage-viewport">
-        <!-- Corner HUD Coordinates & Real State -->
+        <!-- Corner Specimen ID & Gesture Hint Pill -->
         <div class="bm-hud-top-left">
-          <span id="bm-hud-step" class="bm-mono-tag">STEP 01 / 03</span>
           <span id="bm-hud-id" class="bm-mono-tag muted">BM-2026-001</span>
           <span class="bm-mono-tag muted bm-gesture-hint" data-bm-copy="gestureHint">DRAG TO ROTATE</span>
         </div>
@@ -91,83 +90,14 @@
             <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <span data-bm-copy="snapshotBtn">EXPORT PNG</span>
           </button>
-          <div class="bm-adv-wrap">
-            <button type="button" id="bm-adv-toggle" class="bm-hud-btn" aria-expanded="false" aria-haspopup="true" aria-controls="bm-adv-menu">
-              <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-              <span data-bm-copy="advBtn">ADV</span>
-            </button>
-            <div id="bm-adv-menu" class="bm-adv-menu hidden" role="menu" aria-label="Advanced view controls">
-              <button type="button" id="bm-hotspots-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="hotspotsBtn">內部結構標註</button>
-              <button type="button" id="bm-scale-prop-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="scalePropBtn">比例尺參考物</button>
-              <div class="bm-adv-slider-row">
-                <label for="bm-cutaway-slider" class="bm-mono-tag" data-bm-copy="cutawayLabel">CUTAWAY</label>
-                <input type="range" id="bm-cutaway-slider" class="bm-lime-slider" min="0" max="92" step="1" value="0" />
-              </div>
-              <div class="bm-adv-slider-row">
-                <label for="bm-explode-slider" class="bm-mono-tag" data-bm-copy="explodeLabel">EXPLODE</label>
-                <input type="range" id="bm-explode-slider" class="bm-lime-slider" min="0" max="100" step="1" value="0" />
-              </div>
-              <div class="bm-adv-divider"></div>
-              <div class="bm-mono-tag muted" style="padding:4px 8px">QUALITY</div>
-              <div class="bm-quality-grid" role="group" aria-label="Rendering quality preset">
-                <button type="button" class="bm-quality-btn" data-quality-mode="performance">PERF</button>
-                <button type="button" class="bm-quality-btn active" data-quality-mode="balanced">BAL</button>
-                <button type="button" class="bm-quality-btn" data-quality-mode="ultra">ULTRA</button>
-                <button type="button" class="bm-quality-btn" data-quality-mode="showcase">SHOW</button>
-              </div>
-              <div class="bm-adv-divider"></div>
-              <div class="bm-mono-tag muted" style="padding:4px 8px">DISPLAY / POST FX</div>
-              <div class="bm-fx-matrix" role="group" aria-label="Post-processing display controls">
-                <div class="bm-fx-row" data-fx-row="ssao">
-                  <span class="bm-mono-tag">SSAO</span>
-                  <div class="bm-fx-seg">
-                    <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="high">HI</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="low">LO</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="off">OFF</button>
-                  </div>
-                </div>
-                <div class="bm-fx-row" data-fx-row="bloom">
-                  <span class="bm-mono-tag">BLOOM</span>
-                  <div class="bm-fx-seg">
-                    <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="high">HI</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="low">LO</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="off">OFF</button>
-                  </div>
-                </div>
-                <div class="bm-fx-row" data-fx-row="dof">
-                  <span class="bm-mono-tag">DOF</span>
-                  <div class="bm-fx-seg">
-                    <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="high">HI</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="low">LO</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="off">OFF</button>
-                  </div>
-                </div>
-                <div class="bm-fx-row" data-fx-row="grain">
-                  <span class="bm-mono-tag">GRAIN</span>
-                  <div class="bm-fx-seg">
-                    <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="high">HI</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="low">LO</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="off">OFF</button>
-                  </div>
-                </div>
-                <div class="bm-fx-row" data-fx-row="vignette">
-                  <span class="bm-mono-tag">VIGNETTE</span>
-                  <div class="bm-fx-seg">
-                    <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="high">HI</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="low">LO</button>
-                    <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="off">OFF</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <button type="button" id="bm-adv-toggle" class="bm-hud-btn" aria-expanded="false" aria-haspopup="true" aria-controls="bm-adv-menu">
+            <svg class="bm-hud-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span data-bm-copy="advBtn">ADV</span>
+          </button>
         </div>
 
         <!-- 3D WebGL Canvas -->
         <canvas id="showcase-canvas" role="img" aria-label="Bio Mesh 3D Specimen Preview"></canvas>
-
-        <!-- Signature: Full-Width Olive Baseline -->
-        <div class="bm-stage-baseline" aria-hidden="true"></div>
 
         <!-- Signature: Numbered Ring Callout 01 Tracking Active Surface Material -->
         <div id="bm-surface-callout" class="bm-surface-callout" aria-live="polite">
@@ -177,12 +107,6 @@
             <span id="bm-callout-code" class="bm-mono-tag">CAMPHOR</span>
             <strong id="bm-callout-name">老樟樹深裂紋互鎖紋</strong>
           </span>
-        </div>
-
-        <!-- Bottom-Left Editorial Title (Desktop) -->
-        <div class="bm-stage-title-overlay">
-          <h1 data-bm-copy="heroTitle">附生微生態立體植柱</h1>
-          <p data-bm-copy="heroSubtitle">三步驟配置植物、單一仿生表面與光影情境，即時檢視 3D 結構並帶走實驗室配方。</p>
         </div>
 
         <!-- 3D Projected Hotspots Layer (only when enabled in ADV) -->
@@ -232,6 +156,72 @@
           <button type="button" id="bm-btn-next" class="bm-btn-primary">NEXT</button>
         </div>
       </aside>
+
+      <!-- Collapsible ADV View & Post-FX Popover (Mounted outside stage overflow:hidden & transform traps) -->
+      <div id="bm-adv-menu" class="bm-adv-menu hidden" role="menu" aria-label="Advanced view controls">
+        <button type="button" id="bm-hotspots-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="hotspotsBtn">內部結構標註</button>
+        <button type="button" id="bm-scale-prop-btn" class="bm-adv-item" role="menuitemcheckbox" aria-checked="false" data-bm-copy="scalePropBtn">比例尺參考物</button>
+        <div class="bm-adv-slider-row">
+          <label for="bm-cutaway-slider" class="bm-mono-tag" data-bm-copy="cutawayLabel">CUTAWAY</label>
+          <input type="range" id="bm-cutaway-slider" class="bm-lime-slider" min="0" max="92" step="1" value="0" />
+        </div>
+        <div class="bm-adv-slider-row">
+          <label for="bm-explode-slider" class="bm-mono-tag" data-bm-copy="explodeLabel">EXPLODE</label>
+          <input type="range" id="bm-explode-slider" class="bm-lime-slider" min="0" max="100" step="1" value="0" />
+        </div>
+        <div class="bm-adv-divider"></div>
+        <div class="bm-mono-tag muted" style="padding:4px 8px">QUALITY</div>
+        <div class="bm-quality-grid" role="group" aria-label="Rendering quality preset">
+          <button type="button" class="bm-quality-btn" data-quality-mode="performance">PERF</button>
+          <button type="button" class="bm-quality-btn active" data-quality-mode="balanced">BAL</button>
+          <button type="button" class="bm-quality-btn" data-quality-mode="ultra">ULTRA</button>
+          <button type="button" class="bm-quality-btn" data-quality-mode="showcase">SHOW</button>
+        </div>
+        <div class="bm-adv-divider"></div>
+        <div class="bm-mono-tag muted" style="padding:4px 8px">DISPLAY / POST FX</div>
+        <div class="bm-fx-matrix" role="group" aria-label="Post-processing display controls">
+          <div class="bm-fx-row" data-fx-row="ssao">
+            <span class="bm-mono-tag">SSAO</span>
+            <div class="bm-fx-seg">
+              <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="high">HI</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="low">LO</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="ssao" data-fx-level="off">OFF</button>
+            </div>
+          </div>
+          <div class="bm-fx-row" data-fx-row="bloom">
+            <span class="bm-mono-tag">BLOOM</span>
+            <div class="bm-fx-seg">
+              <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="high">HI</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="low">LO</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="bloom" data-fx-level="off">OFF</button>
+            </div>
+          </div>
+          <div class="bm-fx-row" data-fx-row="dof">
+            <span class="bm-mono-tag">DOF</span>
+            <div class="bm-fx-seg">
+              <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="high">HI</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="low">LO</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="dof" data-fx-level="off">OFF</button>
+            </div>
+          </div>
+          <div class="bm-fx-row" data-fx-row="grain">
+            <span class="bm-mono-tag">GRAIN</span>
+            <div class="bm-fx-seg">
+              <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="high">HI</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="low">LO</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="grain" data-fx-level="off">OFF</button>
+            </div>
+          </div>
+          <div class="bm-fx-row" data-fx-row="vignette">
+            <span class="bm-mono-tag">VIGNETTE</span>
+            <div class="bm-fx-seg">
+              <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="high">HI</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="low">LO</button>
+              <button type="button" class="bm-fx-btn" data-fx-key="vignette" data-fx-level="off">OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Below-the-Fold Research Ledger (Monospace Labels + 1px Hairline Tables) -->
